@@ -193,5 +193,8 @@ alter table public.amostras add column if not exists conta text not null default
 alter table public.importacoes add column if not exists conta text not null default '' check (char_length(conta) <= 40);
 create index if not exists pedidos_user_conta on public.pedidos (user_id, conta);
 
+-- Divisão do dia (Meu perfil): % de principais, com vendas e testes. Padrão 40-40-20.
+alter table public.perfis add column if not exists divisao text not null default '40-40-20' check (divisao ~ '^[0-9]{1,3}-[0-9]{1,3}-[0-9]{1,3}$');
+
 -- Avisa o Supabase que as colunas mudaram (sem isso o painel pode dizer "column ... schema cache")
 notify pgrst, 'reload schema';
