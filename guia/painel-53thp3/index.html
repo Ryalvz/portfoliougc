@@ -330,10 +330,10 @@ var CONFIG = {
     {k:'duracao',t:'Duração do vídeo',ops:['15 s','20 a 25 s','30 s','45 s']},
     {k:'beneficios',t:'Quantos benefícios por vídeo',s:'Menos benefícios deixa o vídeo mais curto e mais claro.',ops:['2','3','4','5']},
     {k:'gancho',t:'Gancho que mais combina com você',ops:['Pergunta','Dor do cliente','Resultado primeiro','Achado / "olha isso"']},
-    {k:'edicao',t:'Como quer a edição',ops:['Só cortes secos','Cortes + headline do gancho','Cortes + headline + legenda']},
+    {k:'edicao',t:'Headline nos vídeos',s:'Headline é o texto do gancho escrito na tela nos primeiros 5 segundos. Com headline, o Claude sugere o texto de cada vídeo e você aprova.',ops:['Com headline','Sem headline']},
     {k:'horario',t:'Quando postar',ops:['Espalhado das 8h às 23h','Picos: almoço e noite','Só à noite']}
   ];
-  var RYAN={nicho:['Tech e eletrônicos','Achadinhos variados'],videos:'15',estilo:'Direto ao ponto',duracao:'20 a 25 s',beneficios:'3',gancho:'Pergunta',edicao:'Cortes + headline do gancho',horario:'Espalhado das 8h às 23h',divisao:'Foco no campeão: 60% principais, 25% com vendas, 15% testes',ryan:true};
+  var RYAN={nicho:['Tech e eletrônicos','Achadinhos variados'],videos:'15',estilo:'Direto ao ponto',duracao:'20 a 25 s',beneficios:'3',gancho:'Pergunta',edicao:'Com headline',horario:'Espalhado das 8h às 23h',divisao:'Foco no campeão: 60% principais, 25% com vendas, 15% testes',ryan:true};
   var perfil=ler(KP,{nicho:[]}); if(!Array.isArray(perfil.nicho)) perfil.nicho=[];
   var checks=ler(KC,{});
 
@@ -373,14 +373,13 @@ var CONFIG = {
   function codDiv(){return pctDiv().join('-')}
   function divisao(){
     var n=nVideos(), d=pctDiv(), a=Math.min(n,Math.round(n*d[0]/100)), b=Math.min(n-a,Math.round(n*d[1]/100)), c=n-a-b;
-    return 'Divida assim ('+d[0]+'% / '+d[1]+'% / '+d[2]+'%): '+a+' vídeos dos meus produtos principais (os campeões, que mais deram comissão no painel), '+b+' de produtos que já venderam e completam o meu GMV, e '+c+' de testes (produto novo ou ângulo novo).';
+    return 'Divida assim: '+a+' vídeos dos meus produtos principais (os campeões, os que mais venderam), '+b+' de produtos que já venderam e completam o meu GMV, e '+c+' de testes (produto novo ou ângulo novo).';
   }
+  function semHeadline(){var e=v('edicao','Com headline'); return e==='Sem headline'||e==='Só cortes secos'}   // 'Só cortes secos' = resposta antiga
   function edicaoTxt(){
-    var e=v('edicao','Cortes + headline do gancho');
     var base='só cortes secos, sem respiro, fica só a última tomada de cada fala, um gancho por vídeo, demo inteira quando a imagem é o ponto. Vertical 1080x1920, áudio original, sem música';
-    if(e.indexOf('legenda')>-1) return base+'. Headline do gancho dentro da área segura e fora do rosto, e legenda curta (até 3 palavras por vez) também fora do rosto.';
-    if(e.indexOf('headline')>-1) return base+'. Headline do gancho na letra do TikTok, dentro da área segura e fora do rosto.';
-    return base+'. Sem headline, sem legenda, sem efeito.';
+    if(semHeadline()) return base+'. Sem headline: não coloque texto na tela.';
+    return base+'. Headline do gancho na letra do TikTok, dentro da área segura e fora do rosto: me sugira o texto de cada vídeo na tabela para eu aprovar.';
   }
 
   function atualizarPedidos(){
@@ -390,7 +389,7 @@ var CONFIG = {
     if(!ok){ r.textContent='Escolha pelo menos o número de vídeos e o estilo para personalizar os pedidos.'; }
     else{
       r.innerHTML='<b>Seu resumo:</b> ';
-      r.appendChild(document.createTextNode((perfil.ryan?'estilo do Ryan · ':'')+nVideos()+' vídeos por dia · '+v('estilo','').toLowerCase()+' · '+v('duracao','20 a 25 s')+' (cerca de '+palavras()+' palavras) · '+v('beneficios','3')+' benefícios · gancho '+v('gancho','pergunta').toLowerCase()+' · '+v('edicao','só cortes secos').toLowerCase()+'.'));
+      r.appendChild(document.createTextNode((perfil.ryan?'estilo do Ryan · ':'')+nVideos()+' vídeos por dia · '+v('estilo','').toLowerCase()+' · '+v('duracao','20 a 25 s')+' (cerca de '+palavras()+' palavras) · '+v('beneficios','3')+' benefícios · gancho '+v('gancho','pergunta').toLowerCase()+' · cortes secos '+(semHeadline()?'sem':'com')+' headline.'));
     }
     resumoBox.appendChild(r);
 
