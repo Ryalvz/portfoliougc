@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shopflow · IA para creators do TikTok Shop</title>
+<meta name="description" content="Você grava. O Claude escreve, edita, agenda e te diz o que gravar amanhã. Curso Shopflow por Ryan Alves.">
+<meta property="og:title" content="Shopflow · IA para creators do TikTok Shop">
+<meta property="og:description" content="Você grava. O Claude escreve, edita, agenda e te diz o que gravar amanhã.">
+<meta property="og:image" content="https://ugc.ryalvz.com.br/shopflow/img/painel-hoje.jpg">
+<link rel="icon" href="../favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+html{scroll-behavior:smooth}
+body{margin:0;background:#F6F0E9;font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#17140F;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}a:hover{opacity:.85}
+h1,h2,h3,p{margin:0}
+img{max-width:100%}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;border:1px solid currentColor;border-radius:999px;padding:7px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;border-radius:999px;font-weight:700;font-size:16px}
+@media (max-width:760px){
+ .wrap{padding:0 20px}
+ h1{font-size:38px!important}
+ h2{font-size:32px!important}
+ .wrap[style*="padding-top:110px"],.wrap[style*="padding-top:100px"],.wrap[style*="padding-top:88px"]{padding-top:64px!important;padding-bottom:64px!important}
+ .nav-links a:not(.btn){display:none}
+ .foto{height:380px!important;flex-basis:100%!important}
+ p[style*="font-size:22px"]{font-size:18px!important}
+ span[style*="font-size:64px"]{font-size:52px!important}
+ div[style*="padding:40px"]{padding:28px!important}
+}
+</style>
+</head>
+<body>
+<!-- NAV -->
+<div style="background:#F8F0E8;color:#17140F;border-bottom:1px solid #E7DDD0">
+<div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;padding-bottom:16px">
+<a href="#topo" style="display:flex;align-items:center"><img src="img/logo.png" alt="shopflow, IA para creators do TikTok Shop" style="height:52px;width:auto;display:block"></a>
+<div class="nav-links" style="display:flex;flex-wrap:wrap;align-items:center;gap:28px;font-size:15px;font-weight:600;color:#4A4033">
+<a href="#como">Como funciona</a><a href="#painel">O painel</a><a href="#preco">Preço</a><a href="#duvidas">Dúvidas</a>
+<a href="#preco" class="btn" style="background:#17140F;color:#F6F0E9;min-height:44px;padding:0 22px;font-size:15px">Quero o Shopflow</a>
+</div>
+</div>
+</div>
+
+<!-- HERO -->
+<div id="topo" style="background:radial-gradient(120% 90% at 80% 20%,#3A2C1D 0%,#1C1610 45%,#100E0B 100%);color:#F6F0E9">
+<div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:56px;padding-top:88px;padding-bottom:104px">
+<div style="flex:1 1 520px;min-width:0;display:flex;flex-direction:column;gap:28px">
+<span class="tag" style="color:#C9A465;align-self:flex-start">Sem mensalidade de dashboard</span>
+<h1 style="font-size:60px;line-height:1.05;font-weight:800;letter-spacing:-.03em">Você grava. O Claude escreve, edita, agenda <span style="color:#C9A465">e te diz o que gravar amanhã.</span></h1>
+<p style="font-size:19px;line-height:1.6;color:#D9CFC2;max-width:560px">Você procura o produto e grava. O resto o Claude faz. E você sai com um painel de vendas seu, sem pagar mensalidade cara de dashboard.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px">
+<a href="#preco" class="btn" style="background:#C9A465;color:#17140F">Quero o Shopflow</a>
+<a href="#como" class="btn" style="border:1px solid #5A4A36;color:#F6F0E9">Ver como funciona</a>
+</div>
+<p style="font-size:14px;color:#A99A86">R$197 à vista ou 12x de R$20,37 · Garantia de 7 dias · Sem precisar programar</p>
+</div>
+
+<!-- phone mock -->
+<div style="flex:0 1 360px;min-width:280px;display:flex;justify-content:center">
+<div style="width:330px;background:#F6F0E9;color:#17140F;border-radius:40px;padding:14px;box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 0 1px #3A2F22">
+<div style="background:#FFFDF9;border-radius:30px;padding:22px 18px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:800;font-size:18px">Hoje</span><span style="font-size:11px;color:#6B5E4C;font-weight:600">painel de exemplo</span></div>
+<div style="background:#17140F;color:#F6F0E9;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px">
+<span style="font-size:12px;color:#C9A465;font-weight:700;letter-spacing:.08em">PLANO DE HOJE</span>
+<span style="font-size:26px;font-weight:800">5 vídeos</span>
+<span style="font-size:12px;color:#BFB2A0">3 principais · 1 com vendas · 1 teste</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #E7DDD0;border-radius:14px;padding:12px 14px"><span style="font-size:14px;font-weight:600">[Produto A]</span><span style="font-size:11px;font-weight:700;color:#7A5F2E;background:#F1E6D3;border-radius:999px;padding:4px 10px">Principal</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #E7DDD0;border-radius:14px;padding:12px 14px"><span style="font-size:14px;font-weight:600">[Produto B]</span><span style="font-size:11px;font-weight:700;color:#1F5A3A;background:#DDEFE3;border-radius:999px;padding:4px 10px">Dê atenção</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;border:1px solid #E7DDD0;border-radius:14px;padding:12px 14px"><span style="font-size:14px;font-weight:600">[Produto C]</span><span style="font-size:11px;font-weight:700;color:#8A3B1E;background:#F6E0D6;border-radius:999px;padding:4px 10px">Esfriando</span></div>
+</div>
+<div style="font-size:12px;color:#6B5E4C;line-height:1.5">Esfriando: vendeu bem e caiu. Muda o gancho ou troca de produto.</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- STRIP -->
+<div style="background:#C9A465;color:#17140F">
+<div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-top:26px;padding-bottom:26px">
+<p style="font-size:22px;font-weight:800;letter-spacing:-.01em">Tem ferramenta cobrando até R$297 por mês para analisar suas vendas.</p>
+<p style="font-size:22px;font-weight:500">No Shopflow, o painel é seu.</p>
+</div>
+</div>
+
+<!-- DOR -->
+<div class="wrap" style="padding-top:110px;padding-bottom:110px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:18px;max-width:760px">
+<span class="tag" style="color:#7A5F2E;align-self:flex-start">O que mais trava</span>
+<h2 style="font-size:46px;line-height:1.1;font-weight:800;letter-spacing:-.02em">O difícil não é gravar. É tudo o que vem depois.</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px">
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:12px"><span style="font-size:15px;font-weight:800;color:#7A5F2E">01</span><h3 style="font-size:20px;font-weight:700">Horas editando</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">Cortando respiro por respiro, vídeo por vídeo.</p></div>
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:12px"><span style="font-size:15px;font-weight:800;color:#7A5F2E">02</span><h3 style="font-size:20px;font-weight:700">Agendar um por um</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">Legenda, horário, produto. Todo dia, de novo.</p></div>
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:12px"><span style="font-size:15px;font-weight:800;color:#7A5F2E">03</span><h3 style="font-size:20px;font-weight:700">Planilha e amostra</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">O prazo da amostra vence e você nem viu.</p></div>
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:12px"><span style="font-size:15px;font-weight:800;color:#7A5F2E">04</span><h3 style="font-size:20px;font-weight:700">Chutar o que gravar</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">Sem saber qual produto paga e qual está esfriando.</p></div>
+</div>
+</div>
+
+<!-- 4 ENTREGAS -->
+<div id="como" style="background:#100E0B;color:#F6F0E9">
+<div class="wrap" style="padding-top:110px;padding-bottom:110px;display:flex;flex-direction:column;gap:52px">
+<div style="display:flex;flex-direction:column;gap:18px;max-width:780px">
+<span class="tag" style="color:#C9A465;align-self:flex-start">Como funciona</span>
+<h2 style="font-size:46px;line-height:1.1;font-weight:800;letter-spacing:-.02em">Quatro entregas. O Claude faz o trabalho chato, você cuida de gravar.</h2>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px">
+<div style="background:#1C1711;border:1px solid #3A2F22;border-radius:24px;padding:30px;display:flex;flex-direction:column;gap:14px"><span class="tag" style="color:#C9A465;align-self:flex-start;font-size:11px">Módulo 02</span><h3 style="font-size:22px;font-weight:700">Roteiro no seu jeito</h3><p style="font-size:16px;line-height:1.6;color:#BFB2A0">O Claude aprende como você vende e entrega 3 ganchos e o roteiro. Peça "roteiro para [produto]".</p></div>
+<div style="background:#1C1711;border:1px solid #3A2F22;border-radius:24px;padding:30px;display:flex;flex-direction:column;gap:14px"><span class="tag" style="color:#C9A465;align-self:flex-start;font-size:11px">Módulo 02</span><h3 style="font-size:22px;font-weight:700">Vídeo editado sozinho</h3><p style="font-size:16px;line-height:1.6;color:#BFB2A0">Grave em peças. Ele corta seco, monta as combinações e põe a headline. Você aprova antes.</p></div>
+<div style="background:#1C1711;border:1px solid #3A2F22;border-radius:24px;padding:30px;display:flex;flex-direction:column;gap:14px"><span class="tag" style="color:#C9A465;align-self:flex-start;font-size:11px">Módulo 03</span><h3 style="font-size:22px;font-weight:700">Semana agendada</h3><p style="font-size:16px;line-height:1.6;color:#BFB2A0">Ele agenda no TikTok Studio, até 10 dias à frente. Nada vai ao ar sem o seu sim.</p></div>
+<div style="background:linear-gradient(160deg,#3A2C1D,#1C1711);border:1px solid #6B5638;border-radius:24px;padding:30px;display:flex;flex-direction:column;gap:14px"><span class="tag" style="color:#C9A465;align-self:flex-start;font-size:11px">Módulo 04 · 7º dia</span><h3 style="font-size:22px;font-weight:700">O seu painel</h3><p style="font-size:16px;line-height:1.6;color:#D9CFC2">Chega no 7º dia, quando você já tem vídeo no ar para ele ler. Mostra onde focar.</p></div>
+</div>
+
+<!-- antes e depois -->
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:28px;background:#1C1711;border:1px solid #3A2F22;border-radius:28px;padding:36px">
+<div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:12px">
+<h3 style="font-size:28px;font-weight:800;letter-spacing:-.01em">Um bruto. Sete vídeos.</h3>
+<p style="font-size:17px;line-height:1.6;color:#BFB2A0">Gravei uma vez só, com vários ganchos, benefícios e um CTA. Desse bruto de 6 minutos o Claude montou 7 vídeos prontos para postar, com corte seco, um gancho diferente em cada e headline fora do rosto.</p>
+</div>
+<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;align-items:center"><img loading="lazy" src="img/bruto.jpg" alt="Vídeo bruto da caneta, gravado de uma vez" style="width:150px;height:266px;object-fit:cover;border-radius:18px;border:1px dashed #6B5638;display:block"><figcaption style="font-size:13px;font-weight:700;color:#F6F0E9">Bruto · 6 min</figcaption></figure>
+<svg width="34" height="20" viewBox="0 0 34 20" aria-hidden="true"><path d="M2 10H30M22 3l8 7-8 7" stroke="#C9A465" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<figure style="margin:0;display:flex;flex-direction:column;gap:8px;align-items:center"><div style="display:grid;grid-template-columns:repeat(4,72px);gap:6px"><img loading="lazy" src="img/pronto-1.jpg" alt="Vídeo pronto 1" style="width:72px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #6B5638;display:block"><img loading="lazy" src="img/pronto-2.jpg" alt="Vídeo pronto 2: O que é rejeição de palma?" style="width:72px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #6B5638;display:block"><img loading="lazy" src="img/pronto-3.jpg" alt="Vídeo pronto 3: Troque essa por essa" style="width:72px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #6B5638;display:block"><img loading="lazy" src="img/pronto-4.jpg" alt="Vídeo pronto 4: Ao invés de comprar essa…" style="width:72px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #6B5638;display:block"><img loading="lazy" src="img/pronto-5.jpg" alt="Vídeo pronto 5: Uma você paga pela marca" style="width:72px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #6B5638;display:block"><img loading="lazy" src="img/pronto-6.jpg" alt="Vídeo pronto 6: Não tem esse valor pra pagar numa caneta?" style="width:72px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #6B5638;display:block"><img loading="lazy" src="img/pronto-7.jpg" alt="Vídeo pronto 7: Eu tava doido por essa até achar essa" style="width:72px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #6B5638;display:block"></div><figcaption style="font-size:13px;font-weight:700;color:#C9A465">7 vídeos prontos · um gancho em cada</figcaption></figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+
+<!-- PAINEL -->
+<div id="painel" class="wrap" style="padding-top:110px;padding-bottom:110px;display:flex;flex-direction:column;gap:48px">
+<div style="display:flex;flex-direction:column;gap:18px;max-width:800px">
+<span class="tag" style="color:#7A5F2E;align-self:flex-start">O painel</span>
+<h2 style="font-size:46px;line-height:1.1;font-weight:800;letter-spacing:-.02em">Pare de chutar o que gravar. Grave o que vende.</h2>
+<p style="font-size:18px;line-height:1.6;color:#4A4033">Um painel no seu nome e no seu estilo, que você monta uma vez e não paga mensalidade para usar. Os dados são só seus.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px">
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:20px;font-weight:700">Hoje</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">O plano do dia dividido do seu jeito, com horário. É só copiar para o Claude agendar.</p></div>
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:20px;font-weight:700">Produtos</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">Principais, Dê atenção e Esfriando. Você vê o que paga e o que está caindo.</p></div>
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:20px;font-weight:700">Modelar copy</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">Cole o link de um vídeo que vendeu. Ele transcreve e monta o seu roteiro cena por cena.</p></div>
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:20px;font-weight:700">Pedidos e comissão</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">Importe o extrato pelo celular. Liquidado, pendente e alerta de inelegível.</p></div>
+<div style="background:#FFFDF9;border:1px solid #E7DDD0;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:20px;font-weight:700">Amostras por print</h3><p style="font-size:16px;line-height:1.55;color:#4A4033">Manda o print para o Claude. O prazo aparece no painel e avisa quando vence.</p></div>
+<div style="background:#17140F;color:#F6F0E9;border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:10px"><h3 style="font-size:20px;font-weight:700;color:#C9A465">Começando do zero?</h3><p style="font-size:16px;line-height:1.55;color:#D9CFC2">Sem vendas, o painel vira o seu plano de começo: 7 passos até a primeira venda.</p></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:24px">
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px"><img loading="lazy" src="img/painel-hoje.jpg" alt="Painel Shopflow, aba Hoje: vendas de ontem, vendas e comissão do mês, gráfico por dia e por categoria" style="width:100%;border-radius:20px;border:1px solid #E7DDD0;box-shadow:0 24px 60px rgba(23,20,15,.14);display:block"><figcaption style="font-size:14px;color:#4A4033;font-weight:600">Hoje: vendas, comissão e a meta do mês com previsão</figcaption></figure>
+<figure style="margin:0;display:flex;flex-direction:column;gap:10px"><img loading="lazy" src="img/painel-produtos.jpg" alt="Painel Shopflow: produtos Principais, Dê atenção e Esfriando, e a meta do mês com previsão" style="width:100%;border-radius:20px;border:1px solid #E7DDD0;box-shadow:0 24px 60px rgba(23,20,15,.14);display:block"><figcaption style="font-size:14px;color:#4A4033;font-weight:600">Principais, Dê atenção e Esfriando: o que gravar amanhã</figcaption></figure>
+</div>
+<p style="font-size:13px;color:#6B5E4C">Painel de exemplo, com dados de demonstração.</p>
+</div>
+
+<!-- QUEM SOU EU -->
+<div style="background:#EFE6DA">
+<div class="wrap" style="padding-top:100px;padding-bottom:100px;display:flex;flex-wrap:wrap;align-items:center;gap:56px">
+<img src="img/ryan.webp" alt="Ryan Alves" class="foto" style="flex:0 1 380px;min-width:260px;height:460px;border-radius:28px;object-fit:cover;object-position:50% 30%;display:block">
+<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<span class="tag" style="color:#7A5F2E;align-self:flex-start">Quem ensina</span>
+<h2 style="font-size:42px;line-height:1.1;font-weight:800;letter-spacing:-.02em">Em 2 meses e meio, mais de R$100 mil em vendas no TikTok Shop.</h2>
+<p style="font-size:18px;line-height:1.65;color:#4A4033">Sou o Ryan Alves. Comecei a levar o TikTok a sério há cerca de 2 meses e meio. Hoje uso o Claude para otimizar o meu processo e me preocupar só com gravar e me inspirar.</p>
+<p style="font-size:18px;line-height:1.65;color:#17140F;font-weight:700">Você procura o produto e grava. O resto, o Claude faz pra você.</p>
+</div>
+</div>
+</div>
+
+<!-- O QUE PRECISA -->
+<div class="wrap" style="padding-top:100px;padding-bottom:100px;display:flex;flex-direction:column;gap:40px">
+<h2 style="font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.02em;max-width:760px">O que você precisa. Sem letra miúda.</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px">
+<div style="border-top:2px solid #17140F;padding-top:20px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:18px;font-weight:700">Computador e celular</h3><p style="font-size:15px;line-height:1.55;color:#4A4033">Mac ou Windows para editar e agendar. Celular para gravar.</p></div>
+<div style="border-top:2px solid #17140F;padding-top:20px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:18px;font-weight:700">Claude Pro</h3><p style="font-size:15px;line-height:1.55;color:#4A4033">Assinado à parte, direto com o Claude. No curso tem convite com uma semana grátis.</p></div>
+<div style="border-top:2px solid #17140F;padding-top:20px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:18px;font-weight:700">Conta de criador</h3><p style="font-size:15px;line-height:1.55;color:#4A4033">No TikTok Shop, com acesso à Central de afiliados.</p></div>
+<div style="border-top:2px solid #17140F;padding-top:20px;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:18px;font-weight:700">Zero programação</h3><p style="font-size:15px;line-height:1.55;color:#4A4033">Você copia, cola no Claude e aperta Enter. Ele te guia clique a clique.</p></div>
+</div>
+</div>
+
+<!-- PRECO -->
+<div id="preco" style="background:radial-gradient(100% 80% at 50% 0%,#3A2C1D 0%,#100E0B 70%);color:#F6F0E9">
+<div class="wrap" style="padding-top:110px;padding-bottom:110px;display:flex;flex-direction:column;align-items:center;gap:40px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;max-width:720px">
+<span class="tag" style="color:#C9A465">Turma de lançamento</span>
+<h2 style="font-size:46px;line-height:1.1;font-weight:800;letter-spacing:-.02em">Pague uma vez. Chega de mensalidade cara de dashboard.</h2>
+</div>
+<div style="width:100%;max-width:520px;box-sizing:border-box;background:#F6F0E9;color:#17140F;border-radius:32px;padding:40px;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;color:#6B5E4C;font-weight:600">Acesso completo ao Shopflow</span><span style="font-size:64px;font-weight:800;letter-spacing:-.03em;line-height:1">R$197</span><span style="font-size:15px;color:#4A4033">ou em até 12x de R$20,37</span></div>
+<div style="display:flex;flex-direction:column;gap:12px;font-size:16px;line-height:1.45">
+<div style="display:flex;gap:10px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M4 10.5l4 4 8-9" stroke="#7A5F2E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>22 aulas curtas, em 4 módulos</div>
+<div style="display:flex;gap:10px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M4 10.5l4 4 8-9" stroke="#7A5F2E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Skills prontas de roteiro, edição e agendamento</div>
+<div style="display:flex;gap:10px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M4 10.5l4 4 8-9" stroke="#7A5F2E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>O seu painel de vendas, sem mensalidade</div>
+<div style="display:flex;gap:10px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M4 10.5l4 4 8-9" stroke="#7A5F2E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Atualizações das skills e do painel</div>
+<div style="display:flex;gap:10px"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M4 10.5l4 4 8-9" stroke="#7A5F2E" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>Grupo para tirar dúvidas</div>
+</div>
+<a href="#preco" data-checkout class="btn" style="background:#17140F;color:#F6F0E9;font-size:17px">Quero o Shopflow</a>
+<p style="font-size:14px;line-height:1.5;color:#4A4033;text-align:center">Garantia de 7 dias. Não é pra você? Pede o reembolso e recebe 100% de volta.</p>
+</div>
+<p style="font-size:14px;color:#A99A86;text-align:center;max-width:620px">Não prometo faturamento extra. Prometo um passo a passo para automatizar a sua rotina. O Claude Pro é assinado à parte.</p>
+</div>
+</div>
+
+<!-- FAQ -->
+<div id="duvidas" class="wrap" style="padding-top:100px;padding-bottom:100px;display:flex;flex-wrap:wrap;gap:56px">
+<h2 style="flex:1 1 300px;font-size:42px;line-height:1.1;font-weight:800;letter-spacing:-.02em">Antes que você pergunte.</h2>
+<div style="flex:2 1 520px;min-width:0;display:flex;flex-direction:column">
+<div style="border-top:1px solid #CDBEA8;padding:22px 0;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:19px;font-weight:700">Preciso saber programar?</h3><p style="font-size:16px;line-height:1.6;color:#4A4033">Não. Você copia o texto pronto do guia, cola no Claude e aperta Enter. Ele sempre pede permissão antes de mudar algo.</p></div>
+<div style="border-top:1px solid #CDBEA8;padding:22px 0;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:19px;font-weight:700">Vou pagar mensalidade?</h3><p style="font-size:16px;line-height:1.6;color:#4A4033">Pelo painel, não: é esse o ponto. Você para de pagar ferramenta de análise todo mês. O único custo mensal é o Claude Pro, assinado à parte.</p></div>
+<div style="border-top:1px solid #CDBEA8;padding:22px 0;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:19px;font-weight:700">Por que o painel chega no 7º dia?</h3><p style="font-size:16px;line-height:1.6;color:#4A4033">Primeiro você aprende a editar e postar. Quando o painel chega, já tem vídeo no ar para ele ler.</p></div>
+<div style="border-top:1px solid #CDBEA8;padding:22px 0;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:19px;font-weight:700">Ainda não vendo nada. Serve pra mim?</h3><p style="font-size:16px;line-height:1.6;color:#4A4033">Serve. O painel tem um modo Começando, com os passos até a primeira venda e os produtos para testar.</p></div>
+<div style="border-top:1px solid #CDBEA8;border-bottom:1px solid #CDBEA8;padding:22px 0;display:flex;flex-direction:column;gap:8px"><h3 style="font-size:19px;font-weight:700">Quem vê os meus dados?</h3><p style="font-size:16px;line-height:1.6;color:#4A4033">Só você. O painel é seu, e nem eu tenho acesso.</p></div>
+</div>
+</div>
+
+<!-- FOOTER CTA -->
+<div style="background:#100E0B;color:#F6F0E9">
+<div class="wrap" style="padding-top:90px;padding-bottom:60px;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center">
+<h2 style="font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.02em;max-width:760px">O Claude cuida do trabalho chato. <span style="color:#C9A465">Você cuida de gravar.</span></h2>
+<a href="#preco" class="btn" style="background:#C9A465;color:#17140F">Quero o Shopflow</a>
+<p style="font-size:13px;color:#8C7E6B;padding-top:40px">shopflow · IA para creators do TikTok Shop</p>
+</div>
+</div>
+<script>
+// Cole aqui o link de checkout (Kiwify, Hotmart etc.). Vazio = o botão só rola até o preço.
+var CHECKOUT = "https://pay.kiwify.com.br/Bn9rAea";
+if (CHECKOUT) document.querySelectorAll('a[href="#preco"]').forEach(function(a){ a.href = CHECKOUT; a.target = "_blank"; a.rel = "noopener"; });
+</script>
+</body>
+</html>
