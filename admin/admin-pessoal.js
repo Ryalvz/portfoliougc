@@ -1654,12 +1654,14 @@ function abrirImportarFatura() {
     // A mesma compra já salva por outro arquivo do banco: a fatura fechada e o extrato em aberto escrevem o nome
     // diferente ("TRISTAO SHOES VV LTD VILA VELHA" x "TRISTAO SHOES VV LTDA") e a 1ª parcela pode ter centavos a mais.
     // Vale se bate cartão, data, mês da parcela, número de parcelas, valor (até 1 centavo por parcela) e o começo do nome.
+    // Na compra parcelada a data não conta: tem banco que mostra a data da parcela (muda todo mês), não a da compra,
+    // e aí a 2ª parcela (que vem com centavos a menos, ex.: 266,68 → 266,66) virava uma compra nova e duplicava.
     const jaAchadas = new Set(st.itens.filter((x) => x.existe).map((x) => x.existe.id));
     st.itens.forEach((x) => {
       if (x.existe) return;
       const v = x.credito ? -x.valor : x.valor, pm = somaMes(st.mes, -(x.k - 1)), ini = baseDesc(x.desc).slice(0, 6);
       const c = P.compras.find((r) => r.origem === "fatura" && !jaAchadas.has(r.id) && String(r.cartao_id) === st.cartao && Number(r.parcelas) === x.n
-        && mesDe(r.primeiro_mes) === pm && (!r.data_compra || !x.data || r.data_compra === x.data)
+        && mesDe(r.primeiro_mes) === pm && (x.n > 1 || !r.data_compra || !x.data || r.data_compra === x.data)
         && Math.abs(n2(r.valor_parcela) - v) <= 0.01 * x.n + 0.001 && baseDesc(r.descricao).slice(0, 6) === ini);
       if (c) { jaAchadas.add(c.id); x.existe = c; x.chave = c.chave; }
     });
