@@ -768,6 +768,9 @@ function pfCompras(el) {
       <button class="btn" type="button" data-novo-cartao>${ic("mais")}Cartão</button>
       <button class="btn primario" type="button" id="pf-nova-compra">${ic("mais")}Compra parcelada</button>
     </div>
+    ${(() => { const rep = parceladasRepetidas(); return rep.length ? `<div class="aviso-falta pf-repetidas"><b>${qtd(rep.length, "compra parece repetida", "compras parecem repetidas")}</b> (mesma compra salva duas vezes, com centavos ou data diferentes):
+      ${rep.map(({ velha, nova }) => `<div class="barra" style="margin:6px 0 0"><span>${esc(nova.descricao)} · ${nova.parcelas}x · ${real(velha.valor_parcela)} e ${real(nova.valor_parcela)} · ${esc(ehMinha(nova) ? "sua" : rotuloDono(nova))}</span><span class="espaco"></span>
+        <button type="button" class="btn pequeno" data-rep-apagar="${nova.id}">Apagar a repetida</button><button type="button" class="btn pequeno" data-rep-ok="${Math.min(velha.id, nova.id)}-${Math.max(velha.id, nova.id)}">São duas compras</button></div>`).join("")}</div>` : ""; })()}
     <div class="tabela-caixa"><table><thead><tr><th>Compra</th><th>Cartão</th><th>De quem</th><th>Parcela agora</th><th>Valor da parcela</th><th>Falta pagar</th><th>Última</th></tr></thead>
     <tbody id="pf-lista">${lista.map((c) => {
       const i = idxParcela(c, hoje), n = Number(c.parcelas);
@@ -782,6 +785,17 @@ function pfCompras(el) {
   $("#pf-f-dono", el).onchange = (e) => { pfx.dono = e.target.value; desenhar(); };
   $$("[data-pf-tipo]", el).forEach((b) => b.onclick = () => { pfx.tipo = b.dataset.pfTipo; desenhar(); });
   $("#pf-nova-compra", el).onclick = () => formCompraPF();
+  $$("[data-rep-apagar]", el).forEach((b) => b.onclick = async () => {
+    const c = P.compras.find((x) => String(x.id) === b.dataset.repApagar);
+    if (!c || !confirm(`Apagar a cópia repetida de "${c.descricao}" (${c.parcelas}x de ${real(c.valor_parcela)})? A outra fica.`)) return;
+    if (await apagarLinha("pf_compras", c.id)) { avisar("Compra repetida apagada."); await recarregarPF(); }
+  });
+  $$("[data-rep-ok]", el).forEach((b) => b.onclick = async () => {
+    const valor = [...new Set([...(P.config.duplicadas_ok || []).map(String), b.dataset.repOk])];
+    const { error } = await db.from("pf_config").upsert({ chave: "duplicadas_ok", valor }, { onConflict: "chave" });
+    if (error) { avisar(traduzErro(error), true); return; }
+    P.config.duplicadas_ok = valor; desenhar();
+  });
   ligarCartoes(el);
   $("#pf-lista", el).addEventListener("click", (e) => {
     const tr = e.target.closest("tr[data-id]");
@@ -1598,6 +1612,29 @@ function chaveCompra(x, cartao, mes, ordem) {
   return `a|${cartao}|${mes}|${x.data || ""}|${baseDesc(x.desc)}|${(x.credito ? -x.valor : x.valor).toFixed(2)}|${ordem}`;
 }
 
+// A mesma compra parcelada já salva: mesmo cartão, mesmo nº de parcelas, mesmo mês da 1ª parcela,
+// valor até 1 centavo por parcela (a 1ª traz o arredondamento) e o começo do nome igual.
+// A data não conta: tem banco que mostra a data da parcela, que muda todo mês.
+// Lançada à mão (origem "manual") vale sem o nome e sem cartão, porque você escreve do seu jeito.
+const mesmaParcelada = (r, cartao, desc, n, valor, primeiro) => n > 1 && Number(r.parcelas) === n
+  && mesDe(r.primeiro_mes) === primeiro && Math.abs(n2(r.valor_parcela) - valor) <= 0.01 * n + 0.001
+  && (String(r.cartao_id ?? "") === String(cartao ?? "") || (r.origem === "manual" && !r.cartao_id))
+  && (r.origem === "manual" || baseDesc(r.descricao).slice(0, 6) === baseDesc(desc).slice(0, 6));
+// Pares de compras parceladas que parecem a mesma (sobra de importação antiga). A mais nova é a repetida.
+function parceladasRepetidas() {
+  const ok = new Set((P.config.duplicadas_ok || []).map(String));
+  const lista = P.compras.filter((c) => parcelado(c) && Number(c.parcelas) < RECORRENTE);
+  const pares = [];
+  lista.forEach((a, i) => lista.slice(i + 1).forEach((b) => {
+    if (ok.has(`${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`)) return;
+    if (!mesmaParcelada(b, a.cartao_id, a.descricao, Number(a.parcelas), n2(a.valor_parcela), mesDe(a.primeiro_mes))
+      && !mesmaParcelada(a, b.cartao_id, b.descricao, Number(b.parcelas), n2(b.valor_parcela), mesDe(b.primeiro_mes))) return;
+    const [velha, nova] = Number(a.id) < Number(b.id) ? [a, b] : [b, a];
+    pares.push({ velha, nova });
+  }));
+  return pares;
+}
+
 function abrirImportarFatura() {
   const hoje = mesHojePF();
   const st = { itens: [], mes: hoje, cartao: P.cartoes[0] ? String(P.cartoes[0].id) : "", total: 0, arquivo: null, buffer: null, texto: "", csv: false };
@@ -1660,9 +1697,10 @@ function abrirImportarFatura() {
     st.itens.forEach((x) => {
       if (x.existe) return;
       const v = x.credito ? -x.valor : x.valor, pm = somaMes(st.mes, -(x.k - 1)), ini = baseDesc(x.desc).slice(0, 6);
-      const c = P.compras.find((r) => r.origem === "fatura" && !jaAchadas.has(r.id) && String(r.cartao_id) === st.cartao && Number(r.parcelas) === x.n
-        && mesDe(r.primeiro_mes) === pm && (x.n > 1 || !r.data_compra || !x.data || r.data_compra === x.data)
-        && Math.abs(n2(r.valor_parcela) - v) <= 0.01 * x.n + 0.001 && baseDesc(r.descricao).slice(0, 6) === ini);
+      const c = P.compras.find((r) => !jaAchadas.has(r.id) && (x.n > 1
+        ? r.origem !== "rapido" && mesmaParcelada(r, st.cartao, x.desc, x.n, v, pm)
+        : r.origem === "fatura" && String(r.cartao_id) === st.cartao && Number(r.parcelas) === 1 && mesDe(r.primeiro_mes) === pm
+          && (!r.data_compra || !x.data || r.data_compra === x.data) && Math.abs(n2(r.valor_parcela) - v) <= 0.011 && baseDesc(r.descricao).slice(0, 6) === ini));
       if (c) { jaAchadas.add(c.id); x.existe = c; x.chave = c.chave; }
     });
     // Gasto que você lançou na hora (+ Gasto ou foto no Telegram): a linha da fatura toma o lugar dele, sem duplicar.
@@ -1675,7 +1713,10 @@ function abrirImportarFatura() {
       const dist = (r) => (r.data_compra && x.data ? Math.abs(diasEntre(r.data_compra, x.data)) : 0);
       const c = P.compras.filter((r) => r.origem === "rapido" && !usados.has(r.id) && (!r.cartao_id || String(r.cartao_id) === st.cartao)
         // Parcelado lançado na hora que veio todo junto (estorno): a 1ª parcela da fatura fica no lugar dele
-        && Math.abs(n2(r.valor_parcela) - v) < 0.015 && (Number(r.parcelas) === x.n || (x.junto && x.junto.k === 1 && Number(r.parcelas) === x.junto.n)) && dist(r) <= 7).sort((a, b) => dist(a) - dist(b))[0];
+        && ((x.n > 1 && x.k > 1)
+          // Parcela 2 em diante: a data da fatura pode ser a da parcela, então vale o mês da 1ª parcela
+          ? Number(r.parcelas) === x.n && mesDe(r.primeiro_mes) === somaMes(st.mes, -(x.k - 1)) && Math.abs(n2(r.valor_parcela) - v) <= 0.01 * x.n + 0.001
+          : Math.abs(n2(r.valor_parcela) - v) < 0.015 && (Number(r.parcelas) === x.n || (x.junto && x.junto.k === 1 && Number(r.parcelas) === x.junto.n)) && dist(r) <= 7)).sort((a, b) => dist(a) - dist(b))[0];
       if (c) { usados.add(c.id); x.rapido = c; }
     });
     st.itens.forEach((x) => {
@@ -1700,6 +1741,13 @@ function abrirImportarFatura() {
     const somaTudo = st.itens.filter((x) => !x.pagamento).reduce((s, x) => s + (x.credito ? -x.valor : x.valor), 0);
     const novos = st.itens.map((x, i) => [x, i]).filter(([x]) => !x.existe);
     const salvas = st.itens.map((x, i) => [x, i]).filter(([x]) => x.existe);
+    // Mês da fatura errado faz todas as parcelas parecerem novas (e duplicarem): confere se elas batem num mês vizinho
+    const novasParc = novos.filter(([x]) => x.n > 1 && !x.rapido);
+    const mesCerto = [-1, 1].map((s) => {
+      const m = somaMes(st.mes, s);
+      return { m, n: novasParc.filter(([x]) => P.compras.some((r) => r.origem !== "rapido" && mesmaParcelada(r, st.cartao, x.desc, x.n, x.credito ? -x.valor : x.valor, somaMes(m, -(x.k - 1))))).length };
+    }).sort((a, b) => b.n - a.n)[0];
+    const mesSuspeito = mesCerto.n >= 2 && mesCerto.n >= novasParc.length / 2 ? mesCerto.m : "";
     const linha = ([x, i]) => {
       const partes = partesDe({ dono: x.dono });
       const cada = partes.length > 1 ? `<small class="pf-imp-cada">${partes.length} partes de ${real(x.valor / partes.length)}: ${partes.map((p) => (p.eu ? "você" : esc(p.nome))).join(", ")}</small>` : "";
@@ -1719,6 +1767,7 @@ function abrirImportarFatura() {
         ${st.total ? `<span>Fatura toda: <b>${real(somaTudo)}</b>${Math.abs(st.total - somaTudo) > 1 ? ` (o banco diz ${real(st.total)}, confira)` : ", bate com o banco"}</span>` : ""}
         <span><b>${novos.length}</b> novos, ${salvas.length} já estavam salvos</span>
       </div>
+      ${mesSuspeito ? `<p class="aviso-falta"><b>Confira o mês da fatura.</b> ${mesCerto.n} parcelas que aparecem como novas já estão salvas se a fatura for de <b>${nomeMes(mesSuspeito)}</b>. Se for, troque o campo "Fatura que vence em" antes de salvar, senão elas duplicam. <button type="button" class="btn pequeno" id="imp-trocar-mes">Usar ${nomeMes(mesSuspeito)}</button></p>` : ""}
       <datalist id="imp-pessoas">${pessoas().map((p) => `<option value="${esc(p)}">`).join("")}</datalist>
       ${novos.length ? `
         <div class="barra" style="margin:8px 0">
@@ -1735,6 +1784,8 @@ function abrirImportarFatura() {
         ${tabela(salvas)}</details>` : ""}
       <p class="sub">Compra dividida: toque em <b>Dividir</b> e marque quem participou, ou escreva os nomes separados por vírgula (ex.: Eu, Diego, Emillie). Cada um fica com uma parte igual. Parcelado é salvo uma vez com todas as parcelas e não duplica no mês que vem. Pagamentos da fatura já vêm desmarcados; estornos entram negativos e abatem a compra.</p>`;
     $("#imp-salvar", d).disabled = !inc.length;
+    const trocarMes = $("#imp-trocar-mes", rev);
+    if (trocarMes) trocarMes.onclick = () => { const campo = $("#imp-mes", d); campo.value = mesSuspeito; campo.dispatchEvent(new Event("change")); };
     $$("[data-inc]", rev).forEach((c) => c.onchange = () => { st.itens[c.dataset.inc].incluir = c.checked; pintar(); });
     $$("[data-dono]", rev).forEach((c) => {
       c.oninput = () => { st.itens[c.dataset.dono].dono = c.value; };
