@@ -1491,5 +1491,6 @@ const confirmar_ = (t, r) => confirmar(t, r);
 // No Financeiro, depois de desenhar, entra o cartão da comissão do TikTok por categoria e origem
 {
   const finOriginal = DESENHOS.financeiro;
-  DESENHOS.financeiro = (el) => { finOriginal(el); ttkCartaoFinanceiro(el); };
+  // A comissão do TikTok é da empresa: não aparece no financeiro pessoal
+  DESENHOS.financeiro = (el) => { finOriginal(el); if (fin.visao !== "pf") ttkCartaoFinanceiro(el); };
 }

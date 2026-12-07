@@ -1914,3 +1914,15 @@ td .pc-follow { display: table; }
 .est-cam-ordem { width: 26px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); font-size: 13px; cursor: pointer; }
 .est-cam-ordem:hover { border-color: var(--cobalt); color: var(--cobalt); }
 .est-opcoes-ordem button { font-size: 12px; }
+
+/* Financeiro pessoal: histórico da pessoa, pagou a mais, comparação de faturas */
+.pf-historico, .pf-comparar { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; font-size: 12.5px; }
+.pf-historico summary, .pf-comparar summary { cursor: pointer; }
+.pf-historico table, .pf-comparar table { width: 100%; font-size: 12.5px; }
+.pf-historico td small { display: block; margin-top: 2px; }
+.pf-historico td, .pf-comparar td { font-variant-numeric: tabular-nums; }
+.pf-comparar-atual td { font-weight: 600; background: var(--bg-soft, rgba(0,0,0,.03)); }
+.pf-sobe { color: var(--red, #b3261e); }
+.pf-desce { color: var(--green); }
+.pf-a-mais { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.pf-a-mais small { flex-basis: 100%; color: var(--muted); }

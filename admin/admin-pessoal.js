@@ -175,12 +175,15 @@ function inicioCobranca() {
   const meses = P.compras.filter((c) => !ehMinha(c) && c.criado_em).map((c) => mesDe(c.criado_em)).sort();
   return meses[0] || mesHojePF();
 }
+// Parte de um pagamento que foi presente (a pessoa mandou a mais porque quis): não abate fatura nenhuma.
+// Fica no pf_config, chave "presentes": { id do pagamento: valor }
+const presenteDe = (r) => Math.max(0, Math.min(n2((P.config.presentes || {})[String(r.id)]), n2(r.valor) - n2(r.juros)));
 function devedores() {
   const hoje = mesHojePF(), inicio = inicioCobranca(), ate = somaMes(hoje, 12);
   const mapa = new Map();
   const pega = (nome) => {
     const k = chavePessoa(nome);
-    if (!mapa.has(k)) mapa.set(k, { nome: nomePessoa(nome), devido: 0, futuro: 0, pago: 0, jurosRecebidos: 0, compras: [], receb: [] });
+    if (!mapa.has(k)) mapa.set(k, { nome: nomePessoa(nome), devido: 0, futuro: 0, pago: 0, jurosRecebidos: 0, presentes: 0, compras: [], receb: [] });
     return mapa.get(k);
   };
   // Na compra dividida, cada pessoa entra só com a parte dela
@@ -213,7 +216,7 @@ function devedores() {
       if (vencimentoNoMes(null, l.k) <= dia) p.devido += l.valor; else if (l.k <= ate) p.futuro += l.valor;
     });
   }));
-  P.receb.forEach((r) => { const p = pega(r.pessoa); const j = Math.min(n2(r.juros), n2(r.valor)); p.pago += n2(r.valor) - j; p.jurosRecebidos += j; p.receb.push(r); });
+  P.receb.forEach((r) => { const p = pega(r.pessoa); const j = Math.min(n2(r.juros), n2(r.valor)), g = presenteDe(r); p.pago += n2(r.valor) - j - g; p.jurosRecebidos += j; p.presentes += g; p.receb.push(r); });
   return [...mapa.values()].map((p) => ({ ...p, falta: r2(p.devido - p.pago) })).sort((a, b) => b.falta - a.falta || b.futuro - a.futuro);
 }
 /* ---------- Quem me deve, fatura por fatura ----------
@@ -302,7 +305,7 @@ function jurosDe(p) {
     }
   });
   devidas.sort((a, b) => a.data.localeCompare(b.data));
-  const pags = [...p.receb].map((r) => ({ data: String(r.data).slice(0, 10), valor: n2(r.valor) - n2(r.juros) })).sort((a, b) => a.data.localeCompare(b.data));
+  const pags = [...p.receb].map((r) => ({ data: String(r.data).slice(0, 10), valor: n2(r.valor) - n2(r.juros) - presenteDe(r) })).sort((a, b) => a.data.localeCompare(b.data));
   // Anda dia a dia: abate os pagamentos nas parcelas mais antigas e soma os juros do que ficou vencido
   let juros = 0, sobra = 0, jurosPagos = 0, desde = null;
   const abertas = [];
@@ -489,9 +492,10 @@ function barraTeto(k, teto) {
 function cartaoProximasFaturas() {
   if (!P.cartoes.length) return "";
   const hoje = mesHojePF(), ref = mesAPagar();
-  const validos = Array.from({ length: 12 }, (_, i) => somaMes(hoje, i));
+  const validos = Array.from({ length: 15 }, (_, i) => somaMes(hoje, i - 3));
   if (!validos.includes(pfx.mesFat)) pfx.mesFat = ref;
-  const meses = validos.filter((m) => m >= ref).slice(0, 6);
+  // 3 faturas que já passaram (pra comparar) + a atual + as próximas
+  const meses = validos.filter((m) => m >= somaMes(ref, -3)).slice(0, 9);
   if (!meses.includes(pfx.mesFat)) meses.unshift(pfx.mesFat);
   const k = pfx.mesFat;
   const nomeK = MESES_LONGOS[Number(k.slice(5)) - 1].toLowerCase();
@@ -521,6 +525,16 @@ function cartaoProximasFaturas() {
     </tbody></table></div>
     ${abertas.length ? `<p class="pf-fat-nota">${abertas.map((l) => `<b>${esc(l.c.nome)}</b>: ${l.sit.tipo === "falta" ? `a fatura já fechou (${dataBR(l.sit.fecha).slice(0, 5)}). Importe o PDF pra ter o valor exato.` : `a fatura ainda está aberta até ${dataBR(l.sit.fecha).slice(0, 5)}. Por enquanto entram só as parcelas que já se sabe e os gastos que você lançou; o valor vai subir até fechar.`}`).join("<br>")}</p>` : ""}
     ${tetoE ? barraTeto(k, tetoE) : ""}
+    ${(() => {
+      // Esta fatura comparada com as 3 anteriores: total, sua parte e a dos outros
+      const comp = Array.from({ length: 4 }, (_, i) => somaMes(k, i - 3)).map((m) => ({ m, ...P.cartoes.reduce((a, c) => { const f = faturaPartes(c.id, m); return { total: a.total + f.total, eu: a.eu + f.eu, outros: a.outros + f.outros }; }, { total: 0, eu: 0, outros: 0 }) }));
+      if (comp.filter((c) => c.total > 0.005).length < 2) return "";
+      return `<details class="pf-comparar" open><summary><b>Comparar com os meses anteriores</b></summary>
+        <div class="tabela-caixa"><table><thead><tr><th>Fatura</th><th>Total</th><th>Sua parte</th><th>Dos outros</th><th>Sua parte vs mês anterior</th></tr></thead><tbody>
+        ${comp.map((c, i) => { const ant = comp[i - 1], d = ant && ant.eu > 0.005 ? c.eu - ant.eu : null; return `<tr ${c.m === k ? `class="pf-comparar-atual"` : ""}><td><b>${MESES_LONGOS[Number(c.m.slice(5)) - 1]}</b></td><td>${real(c.total)}</td><td>${real(c.eu)}</td><td>${c.outros ? real(c.outros) : "-"}</td>
+          <td>${d == null ? "-" : `<span class="${d > 0 ? "pf-sobe" : "pf-desce"}">${d > 0 ? "+" : "−"}${real(Math.abs(d))}</span>`}</td></tr>`; }).join("")}
+        </tbody></table></div></details>`;
+    })()}
     <details class="pf-escada-caixa"><summary>Suas parcelas mês a mês</summary>
       <p class="sub" style="margin:6px 0 0">Quanto das próximas faturas já está comprometido com parcelas (só a sua parte)${tetoE ? `. A linha é o seu teto de ${real(tetoE)}` : ""}.</p>
       <div class="pf-escada">${escada.map((e) => `<button type="button" class="pf-degrau ${e.m === k ? "foco" : ""}" data-mes-fat="${e.m}" data-dica="<b>${nomeMes(e.m)}</b><br>Suas parcelas: ${real(e.v)}${tetoE ? `<br>Sobra pra gastar no cartão: ${real(Math.max(0, tetoE - e.v))}` : ""}">
@@ -862,7 +876,7 @@ function formCartaoPF(c) {
 function pfDevem(el) {
   const dev = devedores();
   const hoje = mesHojePF();
-  const mesesFat = Array.from({ length: 5 }, (_, i) => somaMes(hoje, i - 1));
+  const mesesFat = Array.from({ length: 7 }, (_, i) => somaMes(hoje, i - 3)).filter((m) => m >= inicioCobranca());
   // Abre na fatura que você paga agora
   if (!mesesFat.includes(pfx.mesDeve)) pfx.mesDeve = mesesFat.includes(mesAPagar()) ? mesAPagar() : hoje;
   const kF = pfx.mesDeve;
@@ -897,7 +911,7 @@ function pfDevem(el) {
         : `Oi, ${p.nome.split(" ")[0]}! \n${cb.aberto > 0.005 ? `Ficou em aberto da fatura de ${mesesTexto(cb.antes)}: ${real(cb.aberto)}. ` : ""}${cb.juros > 0.005 ? `\nJuros por atraso: ${real(cb.juros)}. ` : ""}\n*Total: ${real(cb.total)}*. \n\nConsegue me mandar até o vencimento?`;
       return `<div class="cartao pf-pessoa ${p.falta > 0 ? "atrasado" : ""}">
         <div class="barra" style="margin:0 0 6px"><h2 style="margin:0">${esc(p.nome)}</h2><span class="espaco"></span>
-          ${p.falta > 0 ? `<span class="pilula p-vencido">atrasado ${real(p.falta)}</span>` : p.falta < 0 && p.devido < 0 ? `<span class="pilula p-pendente">você deve ${real(-p.falta)}</span>` : p.falta < 0 ? `<span class="pilula p-pago">pagou ${real(-p.falta)} adiantado</span>` : `<span class="pilula p-pago">em dia</span>`}</div>
+          ${p.falta > 0 ? `<span class="pilula p-vencido">${(() => { const v = contaPorMes(p, mesHojePF()).filter((m) => m.falta > 0.005 && m.vence < hojeISO()); return v.length ? `${real(p.falta)} vencido · ${v.map((m) => `${MESES_LONGOS[Number(m.k.slice(5)) - 1].toLowerCase()} (venceu ${dataBR(m.vence).slice(0, 5)})`).join(", ")}` : `atrasado ${real(p.falta)}`; })()}</span>` : p.falta < 0 && p.devido < 0 ? `<span class="pilula p-pendente">você deve ${real(-p.falta)}</span>` : p.falta < 0 ? `<span class="pilula p-pago">pagou ${real(-p.falta)} adiantado</span>` : `<span class="pilula p-pago">em dia</span>`}</div>
         <div class="pf-nums"><span>Em aberto de antes<b>${real(cb.aberto)}</b>${cb.antes.length ? `<small>${esc(mesesTexto(cb.antes))}</small>` : ""}</span><span>Fatura de ${nomeRef}<b>${mRef.falta < -0.005 ? `<em class="pf-voce-deve">você deve ${real(-mRef.falta)}</em>` : real(mRef.falta)}</b>${mRef.coberto > 0 ? `<small>já descontado ${real(mRef.coberto)}</small>` : ""}</span><span>Total pra cobrar<b>${real(Math.max(0, cb.total))}</b>${cb.juros > 0.005 ? `<small>com ${real(cb.juros)} de juros</small>` : ""}</span></div>
         <p class="sub" style="margin:2px 0 0">Já pagou ${real(p.pago)} até hoje · depois de ${nomeRef}, ainda vai cair ${real(Math.max(0, p.futuro - Math.max(0, mRef.valor)))} nos próximos meses.</p>
         ${cobraJuros(p.nome) ? (() => { const j = jurosDe(p); return `<div class="pf-juros"><span>Juros por atraso${j.desde ? ` (desde ${dataBR(j.desde).slice(0, 5)})` : ""}<b>${real(j.pendente)}</b>${j.jurosPagos ? `<small>já pagou ${real(j.jurosPagos)} de juros</small>` : ""}</span><span>Pra quitar hoje<b>${real(Math.max(0, p.falta) + j.pendente)}</b><small>o que falta + juros</small></span></div>`; })() : ""}
@@ -905,10 +919,26 @@ function pfDevem(el) {
         <ul class="pf-mini">${cb.aberto > 0.005 ? `<li><span>Em aberto da fatura de ${esc(mesesTexto(cb.antes))}</span><small>atrasado</small><b>${real(cb.aberto)}</b></li>` : ""}${mRef.itens.map(({ c, i }) => `<li><span>${esc(c.descricao)}${c.parteDe ? ` <em>(parte de ${real(c.parteDe)})</em>` : ""}</span><small>${Number(c.parcelas) >= RECORRENTE ? "todo mês" : Number(c.parcelas) > 1 ? `${i + 1}/${c.parcelas}` : c.viagem ? (c.rotulo || "viagem") : "à vista"}</small><b>${real(c.valor_parcela)}</b></li>`).join("")}${mRef.coberto > 0 ? `<li><span>Já tinha mandado a mais</span><small></small><b>-${real(mRef.coberto)}</b></li>` : ""}</ul>
         ${(() => { const prox = p.compras.filter((c) => mesDe(c.primeiro_mes) > kRef && Number(c.parcelas || 1) === 1); return prox.length ? `<p class="sub" style="margin:4px 0 0">Fica pra fatura de ${MESES_LONGOS[Number(somaMes(kRef, 1).slice(5)) - 1].toLowerCase()}: ${prox.map((c) => `${esc(c.descricao)} ${real(c.valor_parcela)}`).join(", ")}.</p>` : ""; })()}
         ${p.jurosRecebidos ? `<p class="sub" style="margin:4px 0 0">Já te pagou ${real(p.jurosRecebidos)} de juros por atraso (não entra na conta das compras).</p>` : ""}
+        ${p.presentes ? `<p class="sub" style="margin:4px 0 0">Te deu ${real(p.presentes)} de presente (não é descontado de nada).</p>` : ""}
         ${p.devido > 0 ? `<div class="pf-pago-trilho" title="Pagou ${real(p.pago)} de ${real(p.devido)}"><i style="width:${Math.min(100, (p.pago / p.devido) * 100)}%"></i></div>` : ""}
+        ${(() => {
+          // Cada fatura: quanto devia, quanto já está pago (os pagamentos cobrem a mais antiga primeiro) e quanto ela mandou naquele mês
+          const hist = contaPorMes(p, kRef).filter((m) => m.valor > 0.005 || m.coberto > 0.005);
+          const mandou = (k) => p.receb.filter((r) => String(r.data).slice(0, 7) === k).reduce((s, r) => s + n2(r.valor), 0);
+          if (!hist.length) return "";
+          const hoje = hojeISO();
+          return `<details class="pf-historico"><summary><b>Histórico mês a mês</b></summary>
+            <div class="tabela-caixa"><table><thead><tr><th>Fatura</th><th>Devia</th><th>Pago</th><th>Falta</th><th>Te mandou no mês</th></tr></thead><tbody>
+            ${hist.map((m) => `<tr><td><b>${MESES_LONGOS[Number(m.k.slice(5)) - 1]}</b><small>${m.falta > 0.005 ? (m.vence < hoje ? `<span class="pilula p-vencido">venceu ${dataBR(m.vence).slice(0, 5)}</span>` : `vence ${dataBR(m.vence).slice(0, 5)}`) : `<span class="pilula p-pago">pago</span>`}</small></td>
+              <td>${real(m.valor)}</td><td>${m.coberto ? real(m.coberto) : "-"}</td><td>${m.falta > 0.005 ? `<b>${real(m.falta)}</b>` : "-"}</td><td>${mandou(m.k) ? real(mandou(m.k)) : "-"}</td></tr>`).join("")}
+            </tbody></table></div>
+            <p class="sub" style="margin:4px 0 0">"Pago" é quanto daquela fatura já foi coberto: cada pagamento quita primeiro a fatura mais antiga. "Te mandou no mês" é o que caiu na sua conta naquele mês${p.presentes ? `, contando ${real(p.presentes)} de presente que não abate nada` : ""}.</p></details>`;
+        })()}
         ${p.receb.length ? `<div class="pf-pagamentos"><b>Pagamentos</b>
-          <ul>${[...p.receb].sort((a, b) => String(b.data).localeCompare(String(a.data))).map((r) => `<li><span>${dataBR(r.data)}${n2(r.juros) ? ` · <em>${real(r.juros)} de juros</em>` : ""}${r.obs && !n2(r.juros) ? ` · ${esc(r.obs)}` : ""}</span><strong>${real(r.valor)}</strong><button class="icone-btn" type="button" data-edita-receb="${r.id}" aria-label="Editar pagamento">${ic("editar")}</button></li>`).join("")}</ul>
-          <p>${p.falta > 0 ? `Falta agora: <strong>${real(p.falta)}</strong>` : p.falta < 0 ? `Pagou <strong>${real(-p.falta)}</strong> a mais (conta para as próximas parcelas)` : "Tudo pago até agora ✅"}</p></div>` : ""}
+          <ul>${[...p.receb].sort((a, b) => String(b.data).localeCompare(String(a.data))).map((r) => `<li><span>${dataBR(r.data)}${n2(r.juros) ? ` · <em>${real(r.juros)} de juros</em>` : ""}${presenteDe(r) ? ` · <em>${real(presenteDe(r))} de presente</em>` : ""}${r.obs && !n2(r.juros) ? ` · ${esc(r.obs)}` : ""}</span><strong>${real(r.valor)}</strong><button class="icone-btn" type="button" data-edita-receb="${r.id}" aria-label="Editar pagamento">${ic("editar")}</button></li>`).join("")}</ul>
+          <p>${p.falta > 0 ? `Falta agora: <strong>${real(p.falta)}</strong>` : p.falta < 0 ? `Pagou <strong>${real(-p.falta)}</strong> a mais. O que fazer com isso?` : "Tudo pago até agora ✅"}</p>
+          ${p.falta < -0.005 ? `<div class="pf-a-mais"><button type="button" class="btn pequeno" data-a-mais="descontar" data-pessoa="${esc(p.nome)}" aria-pressed="${!(P.config.a_mais_ok || {})[chavePessoa(p.nome)]}">Descontar das próximas</button><button type="button" class="btn pequeno" data-a-mais="presente" data-pessoa="${esc(p.nome)}">Foi presente, não descontar</button>
+            <small>${(P.config.a_mais_ok || {})[chavePessoa(p.nome)] ? "Você escolheu descontar: vai abatendo as próximas faturas." : "Por enquanto está descontando das próximas faturas."}</small></div>` : ""}</div>` : ""}
         <div class="barra" style="margin:10px 0 0">
           <button class="btn primario" type="button" data-receb="${esc(p.nome)}">${ic("mais")}Pagamento</button>
           <a class="btn" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ic("whats")}Cobrar no WhatsApp</a>
@@ -918,6 +948,32 @@ function pfDevem(el) {
   $("#pf-novo-receb", el).onclick = () => formRecebPF();
   $$("[data-receb]", el).forEach((b) => b.onclick = () => formRecebPF(null, b.dataset.receb, (dev.find((p) => p.nome === b.dataset.receb) || {}).falta || 0));
   $$("[data-edita-receb]", el).forEach((x) => x.onclick = () => formRecebPF(P.receb.find((r) => String(r.id) === x.dataset.editaReceb)));
+  // Pagou a mais: você escolhe se desconta das próximas faturas ou se foi presente (aí o excesso sai da conta)
+  $$("[data-a-mais]", el).forEach((b) => b.onclick = async () => {
+    const p = dev.find((x) => x.nome === b.dataset.pessoa);
+    if (!p || p.falta >= 0) return;
+    if (b.dataset.aMais === "descontar") {
+      const ok = { ...(P.config.a_mais_ok || {}), [chavePessoa(p.nome)]: true };
+      const { error } = await db.from("pf_config").upsert({ chave: "a_mais_ok", valor: ok }, { onConflict: "chave" });
+      if (error) { avisar(traduzErro(error), true); return; }
+      P.config.a_mais_ok = ok; desenhar(); return;
+    }
+    // O excesso vira presente nos pagamentos mais recentes (do último pro primeiro)
+    let sobra = r2(-p.falta);
+    const atual = { ...(P.config.presentes || {}) };
+    [...p.receb].sort((a, c) => String(c.data).localeCompare(String(a.data)) || c.id - a.id).forEach((r) => {
+      if (sobra <= 0.005) return;
+      const livre = n2(r.valor) - n2(r.juros) - presenteDe(r);
+      const x = Math.min(livre, sobra);
+      if (x > 0.005) { atual[String(r.id)] = r2(n2(atual[String(r.id)]) + x); sobra = r2(sobra - x); }
+    });
+    if (!confirm(`Marcar ${real(-p.falta)} que ${p.nome} mandou a mais como presente? Isso não vai ser descontado das próximas faturas. Dá pra desfazer editando o pagamento.`)) return;
+    const { error } = await db.from("pf_config").upsert({ chave: "presentes", valor: atual }, { onConflict: "chave" });
+    if (error) { avisar(traduzErro(error), true); return; }
+    P.config.presentes = atual;
+    avisar(`Anotado como presente de ${p.nome}.`);
+    desenhar();
+  });
   $$("[data-juros-pessoa]", el).forEach((cx) => cx.onchange = async () => {
     const mapa = { ...(P.config.juros_pessoas || {}) };
     mapa[chavePessoa(cx.dataset.jurosPessoa)] = cx.checked;
@@ -936,21 +992,39 @@ function formRecebPF(r, pessoa, falta) {
       { n: "pessoa", r: "Quem pagou", req: true, lista: pessoasConhecidas() },
       { n: "valor", r: "Quanto a pessoa te mandou (R$)", t: "number", req: true, ajuda: !r && falta > 0 ? `Falta ${real(falta)}. Pode ser só uma parte: cada pagamento fica guardado com a data.` : "" },
       { n: "juros", r: "Desse valor, quanto foi de juros por atraso (R$)", t: "number", ajuda: "Deixe 0 se não teve juros. O juros não abate as próximas faturas." },
+      { n: "presente", r: "Desse valor, quanto foi presente (R$)", t: "number", ajuda: "Quando a pessoa manda a mais porque quis e não é pra descontar das próximas faturas. Deixe 0 se não teve." },
       { n: "data", r: "Data", t: "date", req: true },
       { n: "obs", r: "Observação", inteiro: true }
     ],
-    valores: r || { pessoa: pessoa || "", valor: "", data: hojeISO() },
+    valores: r ? { ...r, presente: (P.config.presentes || {})[String(r.id)] || "" } : { pessoa: pessoa || "", valor: "", data: hojeISO() },
     aoSalvar: async (d) => {
-      if (n2(d.juros) > n2(d.valor)) { avisar("O juros não pode ser maior que o valor que a pessoa mandou.", true); return false; }
+      if (n2(d.juros) + n2(d.presente) > n2(d.valor)) { avisar("Juros + presente não podem passar do valor que a pessoa mandou.", true); return false; }
       const ok = await gravar("pf_recebimentos", { ...d, pessoa: nomePessoa(d.pessoa) }, r ? r.id : null);
       if (ok) {
         await recarregarPF();
+        // Guarda o presente ligado ao pagamento (o novo é o último com a mesma pessoa, valor e data)
+        const id = r ? r.id : (P.receb.filter((x) => chavePessoa(x.pessoa) === chavePessoa(d.pessoa) && n2(x.valor) === n2(d.valor) && String(x.data).slice(0, 10) === String(d.data).slice(0, 10)).sort((a, b) => b.id - a.id)[0] || {}).id;
+        const atual = { ...(P.config.presentes || {}) };
+        if (id != null && n2(atual[String(id)]) !== n2(d.presente)) {
+          if (n2(d.presente) > 0) atual[String(id)] = n2(d.presente); else delete atual[String(id)];
+          const { error } = await db.from("pf_config").upsert({ chave: "presentes", valor: atual }, { onConflict: "chave" });
+          if (error) avisar(traduzErro(error), true); else { P.config.presentes = atual; desenhar(); }
+        }
         const p = devedores().find((x) => chavePessoa(x.nome) === chavePessoa(d.pessoa));
         if (p && !r) setTimeout(() => avisar(p.falta > 0 ? `Anotado. Falta ${real(p.falta)} de ${p.nome}.` : `Anotado. ${p.nome} está em dia.`), 50);
       }
       return ok;
     },
-    aoApagar: r ? async () => { const ok = await apagarLinha("pf_recebimentos", r.id); if (ok) await recarregarPF(); return ok; } : null
+    aoApagar: r ? async () => {
+      const ok = await apagarLinha("pf_recebimentos", r.id);
+      if (ok && (P.config.presentes || {})[String(r.id)] != null) {
+        const atual = { ...P.config.presentes }; delete atual[String(r.id)];
+        await db.from("pf_config").upsert({ chave: "presentes", valor: atual }, { onConflict: "chave" });
+        P.config.presentes = atual;
+      }
+      if (ok) await recarregarPF();
+      return ok;
+    } : null
   });
 }
 
