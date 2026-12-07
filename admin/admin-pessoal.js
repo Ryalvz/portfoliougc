@@ -48,9 +48,29 @@ async function carregarPF(forcar) {
     Object.assign(P, { cartoes, contas, compras, receb, entradas, ok: true });
     P.config = {};
     config.forEach((c) => { P.config[c.chave] = c.valor; });
+    await travarMesesPagos();
   })();
   await P.carregando;
   P.carregando = null;
+}
+/* ---------- Mês pago fica travado ----------
+   Quando a fatura de uma pessoa já venceu e foi paga inteira, o valor daquele mês
+   fica guardado (pf_config, chave "fechados": { "pessoa|2026-11": valor }).
+   Se depois alguma coisa mudar aquele mês (regra nova, compra editada, apagada ou
+   importada atrasada), o mês pago continua com o valor que foi cobrado e a diferença
+   entra como uma linha de ajuste na fatura seguinte, com a explicação. Nada some
+   e nada muda escondido no passado. */
+const chaveFechado = (nome, k) => `${chavePessoa(nome)}|${k}`;
+async function travarMesesPagos() {
+  const fech = { ...(P.config.fechados || {}) }, dia = hojeISO(), hoje = mesHojePF();
+  let novos = 0;
+  devedores().forEach((p) => contaPorMes(p, hoje).forEach((m) => {
+    const ch = chaveFechado(p.nome, m.k);
+    if (fech[ch] == null && m.vence < dia && Math.abs(m.valor) > 0.005 && m.falta <= 0.005) { fech[ch] = m.valor; novos++; }
+  }));
+  if (!novos) return;
+  const { error } = await db.from("pf_config").upsert({ chave: "fechados", valor: fech }, { onConflict: "chave" });
+  if (!error) P.config.fechados = fech;
 }
 async function recarregarPF() { await carregarPF(true); desenhar(); }
 const cfg = (k, padrao = 0) => (P.config[k] == null || P.config[k] === "" ? padrao : P.config[k]);
@@ -216,6 +236,28 @@ function devedores() {
       if (vencimentoNoMes(null, l.k) <= dia) p.devido += l.valor; else if (l.k <= ate) p.futuro += l.valor;
     });
   }));
+  // Meses travados: o mês pago fica com o valor cobrado e a diferença vai pra fatura seguinte
+  const fech = P.config.fechados || {};
+  mapa.forEach((p, chave) => {
+    const meses = Object.keys(fech).filter((x) => x.startsWith(chave + "|")).map((x) => x.split("|")[1]).filter((k) => k >= inicio).sort();
+    if (!meses.length) return;
+    const valorNo = (k) => r2(p.compras.filter((c) => idxParcela(c, k) >= 0).reduce((s, c) => s + n2(c.valor_parcela), 0));
+    const alvo = somaMes(meses[meses.length - 1], 1);
+    // O ajuste vence junto com o primeiro cartão da fatura seguinte
+    const cartaoAlvo = p.compras.filter((c) => idxParcela(c, alvo) >= 0 && c.cartao_id).map((c) => P.cartoes.find((x) => String(x.id) === String(c.cartao_id))).filter(Boolean).sort((a, b) => vencimentoNoMes(a, alvo).localeCompare(vencimentoNoMes(b, alvo)))[0] || null;
+    meses.forEach((k) => {
+      const d = r2(n2(fech[chaveFechado(p.nome, k)]) - valorNo(k));
+      if (Math.abs(d) < 0.005) return;
+      const nomeK = MESES_LONGOS[Number(k.slice(5)) - 1].toLowerCase();
+      // No mês travado: volta pro valor que foi cobrado e pago
+      const fixa = { id: `fechado-${chave}-${k}`, descricao: `Mantém o valor já pago de ${nomeK}`, valor_parcela: d, parcelas: 1, primeiro_mes: k + "-01", cartao_id: null, ajuste: true, rotulo: "ajuste" };
+      // Na fatura seguinte: a diferença, explicada
+      const leva = { id: `ajuste-${chave}-${k}`, descricao: `Ajuste de ${nomeK} (já paga): foi cobrado ${real(fech[chaveFechado(p.nome, k)])}, pelas contas de hoje seria ${real(valorNo(k))}`, valor_parcela: -d, parcelas: 1, primeiro_mes: alvo + "-01", cartao_id: cartaoAlvo ? cartaoAlvo.id : null, ajuste: true, rotulo: "ajuste" };
+      p.compras.push(fixa, leva);
+      p.devido += d; // o mês travado já venceu
+      if (vencimentoNoMes(cartaoAlvo, alvo) <= dia) p.devido -= d; else if (alvo <= ate) p.futuro -= d;
+    });
+  });
   P.receb.forEach((r) => { const p = pega(r.pessoa); const j = Math.min(n2(r.juros), n2(r.valor)), g = presenteDe(r); p.pago += n2(r.valor) - j - g; p.jurosRecebidos += j; p.presentes += g; p.receb.push(r); });
   return [...mapa.values()].map((p) => ({ ...p, falta: r2(p.devido - p.pago) })).sort((a, b) => b.falta - a.falta || b.futuro - a.futuro);
 }
@@ -916,7 +958,7 @@ function pfDevem(el) {
         <p class="sub" style="margin:2px 0 0">Já pagou ${real(p.pago)} até hoje · depois de ${nomeRef}, ainda vai cair ${real(Math.max(0, p.futuro - Math.max(0, mRef.valor)))} nos próximos meses.</p>
         ${cobraJuros(p.nome) ? (() => { const j = jurosDe(p); return `<div class="pf-juros"><span>Juros por atraso${j.desde ? ` (desde ${dataBR(j.desde).slice(0, 5)})` : ""}<b>${real(j.pendente)}</b>${j.jurosPagos ? `<small>já pagou ${real(j.jurosPagos)} de juros</small>` : ""}</span><span>Pra quitar hoje<b>${real(Math.max(0, p.falta) + j.pendente)}</b><small>o que falta + juros</small></span></div>`; })() : ""}
         <label class="pf-juros-liga"><input type="checkbox" data-juros-pessoa="${esc(p.nome)}" ${cobraJuros(p.nome) ? "checked" : ""}> Cobrar juros por atraso (taxa do cartão, por dia)</label>
-        <ul class="pf-mini">${cb.aberto > 0.005 ? `<li><span>Em aberto da fatura de ${esc(mesesTexto(cb.antes))}</span><small>atrasado</small><b>${real(cb.aberto)}</b></li>` : ""}${mRef.itens.map(({ c, i }) => `<li><span>${esc(c.descricao)}${c.parteDe ? ` <em>(parte de ${real(c.parteDe)})</em>` : ""}</span><small>${Number(c.parcelas) >= RECORRENTE ? "todo mês" : Number(c.parcelas) > 1 ? `${i + 1}/${c.parcelas}` : c.viagem ? (c.rotulo || "viagem") : "à vista"}</small><b>${real(c.valor_parcela)}</b></li>`).join("")}${mRef.coberto > 0 ? `<li><span>Já tinha mandado a mais</span><small></small><b>-${real(mRef.coberto)}</b></li>` : ""}</ul>
+        <ul class="pf-mini">${cb.aberto > 0.005 ? `<li><span>Em aberto da fatura de ${esc(mesesTexto(cb.antes))}</span><small>atrasado</small><b>${real(cb.aberto)}</b></li>` : ""}${mRef.itens.map(({ c, i }) => `<li><span>${esc(c.descricao)}${c.parteDe ? ` <em>(parte de ${real(c.parteDe)})</em>` : ""}</span><small>${Number(c.parcelas) >= RECORRENTE ? "todo mês" : Number(c.parcelas) > 1 ? `${i + 1}/${c.parcelas}` : c.viagem || c.ajuste ? (c.rotulo || "viagem") : "à vista"}</small><b>${real(c.valor_parcela)}</b></li>`).join("")}${mRef.coberto > 0 ? `<li><span>Já tinha mandado a mais</span><small></small><b>-${real(mRef.coberto)}</b></li>` : ""}</ul>
         ${(() => { const prox = p.compras.filter((c) => mesDe(c.primeiro_mes) > kRef && Number(c.parcelas || 1) === 1); return prox.length ? `<p class="sub" style="margin:4px 0 0">Fica pra fatura de ${MESES_LONGOS[Number(somaMes(kRef, 1).slice(5)) - 1].toLowerCase()}: ${prox.map((c) => `${esc(c.descricao)} ${real(c.valor_parcela)}`).join(", ")}.</p>` : ""; })()}
         ${p.jurosRecebidos ? `<p class="sub" style="margin:4px 0 0">Já te pagou ${real(p.jurosRecebidos)} de juros por atraso (não entra na conta das compras).</p>` : ""}
         ${p.presentes ? `<p class="sub" style="margin:4px 0 0">Te deu ${real(p.presentes)} de presente (não é descontado de nada).</p>` : ""}
