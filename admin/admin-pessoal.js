@@ -1078,10 +1078,10 @@ function saldosViagem(v) {
 // O acerto da pessoa, mês a mês. Gasto à vista entra no mês da viagem. A parte dela numa compra
 // parcelada do seu cartão é cobrada igual à parcela: dividida no mesmo número de vezes, cada uma
 // no mês da fatura daquela parcela (a que já passou entra no mês da viagem). O que você deve a ela
-// abate primeiro o mês da viagem, depois os seguintes. A soma é sempre o acerto, centavo por centavo.
+// (ex.: ela pagou as compras do grupo) é acertado todo no mês da viagem, contra os gastos à vista;
+// as parcelas do seu cartão ela continua pagando mês a mês. A soma é sempre o acerto, centavo por centavo.
 function planoAcertoViagem(v, a) {
   const total = Math.round(n2(a.liquido) * 100);
-  if (total <= 0) return total ? [{ k: v.mes, valor: total / 100, parcelas: [], avista: true }] : [];
   const meses = new Map();
   const mes = (k) => { if (!meses.has(k)) meses.set(k, { k, c: 0, parcelas: [], avista: false }); return meses.get(k); };
   let bruto = 0;
@@ -1100,11 +1100,10 @@ function planoAcertoViagem(v, a) {
       m.parcelas.push(`${g.descricao} ${i + 1}/${n}`);
     }
   });
-  let abate = bruto - total;
+  if (!bruto && !total) return [];
+  // O que você deve a ela (e o arredondamento) entra no mês da viagem: pode deixar esse mês negativo (você paga a ela)
+  mes(v.mes).c -= bruto - total;
   const lista = [...meses.values()].sort((x, y) => x.k.localeCompare(y.k));
-  if (!lista.length) lista.push(mes(v.mes));
-  if (abate < 0) lista[0].c -= abate; // arredondamento a favor do acerto
-  for (const m of lista) { if (abate <= 0) break; const t = Math.min(abate, m.c); m.c -= t; abate -= t; }
   return lista.filter((m) => m.c !== 0).map((m) => ({ k: m.k, valor: m.c / 100, parcelas: m.parcelas, avista: m.avista }));
 }
 // Par a par: quanto A deve a B (as partes de A nos gastos que B pagou)
