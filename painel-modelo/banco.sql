@@ -184,11 +184,30 @@ create table if not exists public.ref_pastas (
 );
 create index if not exists ref_pastas_user on public.ref_pastas (user_id, criado_em desc);
 
+-- 9. AVISOS: o sino do painel (estoque de vídeo, comissão, amostra...), com o que já foi lido ou arquivado
+create table if not exists public.notificacoes (
+  id           bigint generated always as identity primary key,
+  user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  chave        text not null check (char_length(chave) <= 200),
+  categoria    text not null check (categoria in ('estoque', 'comissao', 'oportunidade', 'videos', 'falha', 'rotina')),
+  prioridade   smallint not null default 1 check (prioridade between 0 and 2),
+  titulo       text not null check (char_length(titulo) <= 200),
+  texto        text not null default '' check (char_length(texto) <= 800),
+  tela         text check (char_length(tela) <= 40),
+  dados        jsonb not null default '{}'::jsonb,
+  criado_em    timestamptz not null default now(),
+  lida_em      timestamptz,
+  arquivada_em timestamptz,
+  resolvida_em timestamptz,
+  unique (user_id, chave)
+);
+create index if not exists notificacoes_user_data on public.notificacoes (user_id, criado_em desc);
+
 -- Segurança igual em todas: o aluno só vê e mexe no que é dele
 do $$
 declare t text;
 begin
-  foreach t in array array['pedidos', 'produtos', 'importacoes', 'videos', 'amostras', 'referencias', 'ref_pastas'] loop
+  foreach t in array array['pedidos', 'produtos', 'importacoes', 'videos', 'amostras', 'referencias', 'ref_pastas', 'notificacoes'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "so o dono" on public.%I', t);
     execute format('create policy "so o dono" on public.%I for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid())', t);
@@ -198,9 +217,9 @@ end $$;
 -- Libera as tabelas para o painel logado (vale mesmo se "Grant API access to new tables" ficou desmarcado).
 -- Quem garante que cada um só vê o que é seu são as travas (RLS) acima.
 grant usage on schema public to authenticated;
-grant select, insert, update, delete on public.perfis, public.pedidos, public.produtos, public.importacoes, public.videos, public.amostras, public.referencias, public.ref_pastas to authenticated;
+grant select, insert, update, delete on public.perfis, public.pedidos, public.produtos, public.importacoes, public.videos, public.amostras, public.referencias, public.ref_pastas, public.notificacoes to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
-revoke all on public.perfis, public.pedidos, public.produtos, public.importacoes, public.videos, public.amostras, public.referencias, public.ref_pastas from anon;
+revoke all on public.perfis, public.pedidos, public.produtos, public.importacoes, public.videos, public.amostras, public.referencias, public.ref_pastas, public.notificacoes from anon;
 
 -- Se você criou o seu usuário ANTES de rodar este arquivo, o perfil nasce aqui
 insert into public.perfis (user_id, email)
