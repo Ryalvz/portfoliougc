@@ -221,7 +221,7 @@ function devedores() {
       const k = somaMes(mesDe(c.primeiro_mes), i);
       if (k < inicio) continue;
       // Já venceu = a fatura daquele mês já passou do dia de vencimento do cartão
-      if (vencimentoNoMes(cartao, k) <= dia) p.devido += n2(parte.valor_parcela); else if (k <= ate) p.futuro += n2(parte.valor_parcela);
+      if (vencimentoNoMes(cartao, k) < dia) p.devido += n2(parte.valor_parcela); else if (k <= ate) p.futuro += n2(parte.valor_parcela);
     }
   }));
   // O juros que a pessoa pagou por atraso não abate as compras: é à parte
@@ -233,7 +233,7 @@ function devedores() {
       const c = { id: `viagem-${v.id}-${chavePessoa(a.nome)}-${l.k}`, descricao: `Viagem ${v.nome}${l.parcelas.length ? ` (${l.avista ? "gastos + " : ""}${l.parcelas.join(", ")})` : ""}`,
         valor_parcela: l.valor, parcelas: 1, primeiro_mes: l.k + "-01", cartao_id: null, viagem: v.id, rotulo: l.parcelas.length ? "parcela da viagem" : "viagem" };
       p.compras.push(c);
-      if (vencimentoNoMes(null, l.k) <= dia) p.devido += l.valor; else if (l.k <= ate) p.futuro += l.valor;
+      if (vencimentoNoMes(null, l.k) < dia) p.devido += l.valor; else if (l.k <= ate) p.futuro += l.valor;
     });
   }));
   // Meses travados: o mês pago fica com o valor cobrado e a diferença vai pra fatura seguinte
@@ -243,8 +243,9 @@ function devedores() {
     if (!meses.length) return;
     const valorNo = (k) => r2(p.compras.filter((c) => idxParcela(c, k) >= 0).reduce((s, c) => s + n2(c.valor_parcela), 0));
     const alvo = somaMes(meses[meses.length - 1], 1);
-    // O ajuste vence junto com o primeiro cartão da fatura seguinte
-    const cartaoAlvo = p.compras.filter((c) => idxParcela(c, alvo) >= 0 && c.cartao_id).map((c) => P.cartoes.find((x) => String(x.id) === String(c.cartao_id))).filter(Boolean).sort((a, b) => vencimentoNoMes(a, alvo).localeCompare(vencimentoNoMes(b, alvo)))[0] || null;
+    // O ajuste vence junto com o que vence primeiro na fatura seguinte (cartão ou conta sem cartão)
+    const doAlvo = p.compras.filter((c) => idxParcela(c, alvo) >= 0 && !c.ajuste).map((c) => P.cartoes.find((x) => String(x.id) === String(c.cartao_id)) || null);
+    const cartaoAlvo = doAlvo.sort((a, b) => vencimentoNoMes(a, alvo).localeCompare(vencimentoNoMes(b, alvo)))[0] || null;
     meses.forEach((k) => {
       const d = r2(n2(fech[chaveFechado(p.nome, k)]) - valorNo(k));
       if (Math.abs(d) < 0.005) return;
@@ -255,7 +256,7 @@ function devedores() {
       const leva = { id: `ajuste-${chave}-${k}`, descricao: `Ajuste de ${nomeK} (já paga): foi cobrado ${real(fech[chaveFechado(p.nome, k)])}, pelas contas de hoje seria ${real(valorNo(k))}`, valor_parcela: -d, parcelas: 1, primeiro_mes: alvo + "-01", cartao_id: cartaoAlvo ? cartaoAlvo.id : null, ajuste: true, rotulo: "ajuste" };
       p.compras.push(fixa, leva);
       p.devido += d; // o mês travado já venceu
-      if (vencimentoNoMes(cartaoAlvo, alvo) <= dia) p.devido -= d; else if (alvo <= ate) p.futuro -= d;
+      if (vencimentoNoMes(cartaoAlvo, alvo) < dia) p.devido -= d; else if (alvo <= ate) p.futuro -= d;
     });
   });
   P.receb.forEach((r) => { const p = pega(r.pessoa); const j = Math.min(n2(r.juros), n2(r.valor)), g = presenteDe(r); p.pago += n2(r.valor) - j - g; p.jurosRecebidos += j; p.presentes += g; p.receb.push(r); });
@@ -280,6 +281,10 @@ function contaPorMes(p, ate) {
   meses.forEach((m) => { const x = Math.max(0, Math.min(m.valor, sobra)); m.coberto = r2(x); sobra = r2(sobra - x); m.falta = r2(m.valor - m.coberto); });
   return meses;
 }
+// Pagou a mais de verdade: o que ela mandou além de todas as faturas até a que você paga agora
+// (a fatura inteira, mesmo a parte de um cartão que ainda não venceu). Pagar a fatura do mês antes
+// do vencimento não é "a mais".
+const adiantadoDe = (p) => r2(p.pago - contaPorMes(p, mesAPagar()).reduce((s, m) => s + m.valor, 0));
 // Mensagem de cobrança no WhatsApp: uma compra por linha e o total em negrito (*...*)
 // Tudo que a pessoa tem pra te mandar na fatura k: o que ficou em aberto antes + a fatura k (+ juros, se cobra)
 function cobrancaDe(p, k) {
@@ -953,12 +958,12 @@ function pfDevem(el) {
         : `Oi, ${p.nome.split(" ")[0]}! \n${cb.aberto > 0.005 ? `Ficou em aberto da fatura de ${mesesTexto(cb.antes)}: ${real(cb.aberto)}. ` : ""}${cb.juros > 0.005 ? `\nJuros por atraso: ${real(cb.juros)}. ` : ""}\n*Total: ${real(cb.total)}*. \n\nConsegue me mandar até o vencimento?`;
       return `<div class="cartao pf-pessoa ${p.falta > 0 ? "atrasado" : ""}">
         <div class="barra" style="margin:0 0 6px"><h2 style="margin:0">${esc(p.nome)}</h2><span class="espaco"></span>
-          ${p.falta > 0 ? `<span class="pilula p-vencido">${(() => { const v = contaPorMes(p, mesHojePF()).filter((m) => m.falta > 0.005 && m.vence < hojeISO()); return v.length ? `${real(p.falta)} vencido · ${v.map((m) => `${MESES_LONGOS[Number(m.k.slice(5)) - 1].toLowerCase()} (venceu ${dataBR(m.vence).slice(0, 5)})`).join(", ")}` : `atrasado ${real(p.falta)}`; })()}</span>` : p.falta < 0 && p.devido < 0 ? `<span class="pilula p-pendente">você deve ${real(-p.falta)}</span>` : p.falta < 0 ? `<span class="pilula p-pago">pagou ${real(-p.falta)} adiantado</span>` : `<span class="pilula p-pago">em dia</span>`}</div>
+          ${p.falta > 0 ? `<span class="pilula p-vencido">${(() => { const v = contaPorMes(p, mesHojePF()).filter((m) => m.falta > 0.005 && m.vence < hojeISO()); return v.length ? `${real(p.falta)} vencido · ${v.map((m) => `${MESES_LONGOS[Number(m.k.slice(5)) - 1].toLowerCase()} (venceu ${dataBR(m.vence).slice(0, 5)})`).join(", ")}` : `atrasado ${real(p.falta)}`; })()}</span>` : p.falta < 0 && p.devido < 0 ? `<span class="pilula p-pendente">você deve ${real(-p.falta)}</span>` : adiantadoDe(p) > 0.005 ? `<span class="pilula p-pago">pagou ${real(adiantadoDe(p))} a mais</span>` : mRef.valor > 0.005 && mRef.falta <= 0.005 ? `<span class="pilula p-pago">${nomeRef} pago</span>` : `<span class="pilula p-pago">em dia</span>`}</div>
         <div class="pf-nums"><span>Em aberto de antes<b>${real(cb.aberto)}</b>${cb.antes.length ? `<small>${esc(mesesTexto(cb.antes))}</small>` : ""}</span><span>Fatura de ${nomeRef}<b>${mRef.falta < -0.005 ? `<em class="pf-voce-deve">você deve ${real(-mRef.falta)}</em>` : real(mRef.falta)}</b>${mRef.coberto > 0 ? `<small>já descontado ${real(mRef.coberto)}</small>` : ""}</span><span>Total pra cobrar<b>${real(Math.max(0, cb.total))}</b>${cb.juros > 0.005 ? `<small>com ${real(cb.juros)} de juros</small>` : ""}</span></div>
         <p class="sub" style="margin:2px 0 0">Já pagou ${real(p.pago)} até hoje · depois de ${nomeRef}, ainda vai cair ${real(Math.max(0, p.futuro - Math.max(0, mRef.valor)))} nos próximos meses.</p>
         ${cobraJuros(p.nome) ? (() => { const j = jurosDe(p); return `<div class="pf-juros"><span>Juros por atraso${j.desde ? ` (desde ${dataBR(j.desde).slice(0, 5)})` : ""}<b>${real(j.pendente)}</b>${j.jurosPagos ? `<small>já pagou ${real(j.jurosPagos)} de juros</small>` : ""}</span><span>Pra quitar hoje<b>${real(Math.max(0, p.falta) + j.pendente)}</b><small>o que falta + juros</small></span></div>`; })() : ""}
         <label class="pf-juros-liga"><input type="checkbox" data-juros-pessoa="${esc(p.nome)}" ${cobraJuros(p.nome) ? "checked" : ""}> Cobrar juros por atraso (taxa do cartão, por dia)</label>
-        <ul class="pf-mini">${cb.aberto > 0.005 ? `<li><span>Em aberto da fatura de ${esc(mesesTexto(cb.antes))}</span><small>atrasado</small><b>${real(cb.aberto)}</b></li>` : ""}${mRef.itens.map(({ c, i }) => `<li><span>${esc(c.descricao)}${c.parteDe ? ` <em>(parte de ${real(c.parteDe)})</em>` : ""}</span><small>${Number(c.parcelas) >= RECORRENTE ? "todo mês" : Number(c.parcelas) > 1 ? `${i + 1}/${c.parcelas}` : c.viagem || c.ajuste ? (c.rotulo || "viagem") : "à vista"}</small><b>${real(c.valor_parcela)}</b></li>`).join("")}${mRef.coberto > 0 ? `<li><span>Já tinha mandado a mais</span><small></small><b>-${real(mRef.coberto)}</b></li>` : ""}</ul>
+        <ul class="pf-mini">${cb.aberto > 0.005 ? `<li><span>Em aberto da fatura de ${esc(mesesTexto(cb.antes))}</span><small>atrasado</small><b>${real(cb.aberto)}</b></li>` : ""}${mRef.itens.map(({ c, i }) => `<li><span>${esc(c.descricao)}${c.parteDe ? ` <em>(parte de ${real(c.parteDe)})</em>` : ""}</span><small>${Number(c.parcelas) >= RECORRENTE ? "todo mês" : Number(c.parcelas) > 1 ? `${i + 1}/${c.parcelas}` : c.viagem || c.ajuste ? (c.rotulo || "viagem") : "à vista"}</small><b>${real(c.valor_parcela)}</b></li>`).join("")}${mRef.coberto > 0 ? `<li><span>Já pago</span><small></small><b>-${real(mRef.coberto)}</b></li>` : ""}</ul>
         ${(() => { const prox = p.compras.filter((c) => mesDe(c.primeiro_mes) > kRef && Number(c.parcelas || 1) === 1); return prox.length ? `<p class="sub" style="margin:4px 0 0">Fica pra fatura de ${MESES_LONGOS[Number(somaMes(kRef, 1).slice(5)) - 1].toLowerCase()}: ${prox.map((c) => `${esc(c.descricao)} ${real(c.valor_parcela)}`).join(", ")}.</p>` : ""; })()}
         ${p.jurosRecebidos ? `<p class="sub" style="margin:4px 0 0">Já te pagou ${real(p.jurosRecebidos)} de juros por atraso (não entra na conta das compras).</p>` : ""}
         ${p.presentes ? `<p class="sub" style="margin:4px 0 0">Te deu ${real(p.presentes)} de presente (não é descontado de nada).</p>` : ""}
@@ -978,8 +983,8 @@ function pfDevem(el) {
         })()}
         ${p.receb.length ? `<div class="pf-pagamentos"><b>Pagamentos</b>
           <ul>${[...p.receb].sort((a, b) => String(b.data).localeCompare(String(a.data))).map((r) => `<li><span>${dataBR(r.data)}${n2(r.juros) ? ` · <em>${real(r.juros)} de juros</em>` : ""}${presenteDe(r) ? ` · <em>${real(presenteDe(r))} de presente</em>` : ""}${r.obs && !n2(r.juros) ? ` · ${esc(r.obs)}` : ""}</span><strong>${real(r.valor)}</strong><button class="icone-btn" type="button" data-edita-receb="${r.id}" aria-label="Editar pagamento">${ic("editar")}</button></li>`).join("")}</ul>
-          <p>${p.falta > 0 ? `Falta agora: <strong>${real(p.falta)}</strong>` : p.falta < 0 ? `Pagou <strong>${real(-p.falta)}</strong> a mais. O que fazer com isso?` : "Tudo pago até agora ✅"}</p>
-          ${p.falta < -0.005 ? `<div class="pf-a-mais"><button type="button" class="btn pequeno" data-a-mais="descontar" data-pessoa="${esc(p.nome)}" aria-pressed="${!(P.config.a_mais_ok || {})[chavePessoa(p.nome)]}">Descontar das próximas</button><button type="button" class="btn pequeno" data-a-mais="presente" data-pessoa="${esc(p.nome)}">Foi presente, não descontar</button>
+          <p>${p.falta > 0 ? `Falta agora: <strong>${real(p.falta)}</strong>` : adiantadoDe(p) > 0.005 ? `Pagou <strong>${real(adiantadoDe(p))}</strong> a mais do que todas as faturas até ${nomeRef}. O que fazer com isso?` : mRef.falta > 0.005 ? `Em dia. Da fatura de ${nomeRef} faltam <strong>${real(mRef.falta)}</strong>, até ${dataBR(mRef.vence).slice(0, 5)}.` : "Tudo pago até agora ✅"}</p>
+          ${adiantadoDe(p) > 0.005 ? `<div class="pf-a-mais"><button type="button" class="btn pequeno" data-a-mais="descontar" data-pessoa="${esc(p.nome)}" aria-pressed="${!(P.config.a_mais_ok || {})[chavePessoa(p.nome)]}">Descontar das próximas</button><button type="button" class="btn pequeno" data-a-mais="presente" data-pessoa="${esc(p.nome)}">Foi presente, não descontar</button>
             <small>${(P.config.a_mais_ok || {})[chavePessoa(p.nome)] ? "Você escolheu descontar: vai abatendo as próximas faturas." : "Por enquanto está descontando das próximas faturas."}</small></div>` : ""}</div>` : ""}
         <div class="barra" style="margin:10px 0 0">
           <button class="btn primario" type="button" data-receb="${esc(p.nome)}">${ic("mais")}Pagamento</button>
@@ -993,7 +998,7 @@ function pfDevem(el) {
   // Pagou a mais: você escolhe se desconta das próximas faturas ou se foi presente (aí o excesso sai da conta)
   $$("[data-a-mais]", el).forEach((b) => b.onclick = async () => {
     const p = dev.find((x) => x.nome === b.dataset.pessoa);
-    if (!p || p.falta >= 0) return;
+    if (!p || adiantadoDe(p) <= 0.005) return;
     if (b.dataset.aMais === "descontar") {
       const ok = { ...(P.config.a_mais_ok || {}), [chavePessoa(p.nome)]: true };
       const { error } = await db.from("pf_config").upsert({ chave: "a_mais_ok", valor: ok }, { onConflict: "chave" });
@@ -1001,7 +1006,7 @@ function pfDevem(el) {
       P.config.a_mais_ok = ok; desenhar(); return;
     }
     // O excesso vira presente nos pagamentos mais recentes (do último pro primeiro)
-    let sobra = r2(-p.falta);
+    let sobra = adiantadoDe(p);
     const atual = { ...(P.config.presentes || {}) };
     [...p.receb].sort((a, c) => String(c.data).localeCompare(String(a.data)) || c.id - a.id).forEach((r) => {
       if (sobra <= 0.005) return;
@@ -1009,7 +1014,7 @@ function pfDevem(el) {
       const x = Math.min(livre, sobra);
       if (x > 0.005) { atual[String(r.id)] = r2(n2(atual[String(r.id)]) + x); sobra = r2(sobra - x); }
     });
-    if (!confirm(`Marcar ${real(-p.falta)} que ${p.nome} mandou a mais como presente? Isso não vai ser descontado das próximas faturas. Dá pra desfazer editando o pagamento.`)) return;
+    if (!confirm(`Marcar ${real(adiantadoDe(p))} que ${p.nome} mandou a mais como presente? Isso não vai ser descontado das próximas faturas. Dá pra desfazer editando o pagamento.`)) return;
     const { error } = await db.from("pf_config").upsert({ chave: "presentes", valor: atual }, { onConflict: "chave" });
     if (error) { avisar(traduzErro(error), true); return; }
     P.config.presentes = atual;
