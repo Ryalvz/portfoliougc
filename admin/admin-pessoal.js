@@ -1129,6 +1129,8 @@ function saldosViagem(v) {
 // as parcelas do seu cartão ela continua pagando mês a mês. A soma é sempre o acerto, centavo por centavo.
 function planoAcertoViagem(v, a) {
   const total = Math.round(n2(a.liquido) * 100);
+  // Pessoa marcada "acertou tudo no mês da viagem": as parcelas já entraram de uma vez naquele mês
+  if ((v.acertoUnico || []).some((n) => mesmaPessoa(n, a.nome))) return total ? [{ k: v.mes, valor: total / 100, parcelas: [], avista: true }] : [];
   const meses = new Map();
   const mes = (k) => { if (!meses.has(k)) meses.set(k, { k, c: 0, parcelas: [], avista: false }); return meses.get(k); };
   let bruto = 0;
@@ -1214,7 +1216,8 @@ function pfViagens(el) {
       <div class="cartao">
         <div class="barra" style="margin-bottom:6px"><h2 style="margin:0">Seu acerto com cada um</h2></div>
         ${meus.length ? `<div class="tabela-caixa"><table class="pf-fat-pessoas"><thead><tr><th>Pessoa</th><th>Te deve</th><th>Você deve</th><th>Viagem na fatura de ${nomeMesAc}</th><th>Total em ${nomeMesAc} (com tudo)</th></tr></thead><tbody>
-          ${meus.map((a) => `<tr><td><button type="button" class="pf-vg-nome" data-vg-pessoa="${esc(a.nome)}" aria-expanded="${mesmaPessoa(pfx.vgAberto || "", a.nome)}" title="Ver o resumo de ${esc(a.nome)}"><b>${esc(a.nome)}</b></button></td>
+          ${meus.map((a) => `<tr><td><button type="button" class="pf-vg-nome" data-vg-pessoa="${esc(a.nome)}" aria-expanded="${mesmaPessoa(pfx.vgAberto || "", a.nome)}" title="Ver o resumo de ${esc(a.nome)}"><b>${esc(a.nome)}</b></button>
+            <label class="check pf-vg-unico" title="Use quando o acerto inteiro dessa pessoa, parcelas incluídas, já foi feito de uma vez no mês da viagem"><input type="checkbox" data-vg-unico="${esc(a.nome)}" ${(v.acertoUnico || []).some((n) => mesmaPessoa(n, a.nome)) ? "checked" : ""}> <small>acertou tudo em ${MESES_LONGOS[Number(v.mes.slice(5)) - 1].toLowerCase()}</small></label></td>
             <td>${real(a.teDeve)}</td><td>${real(a.voceDeve)}</td>
             <td>${(() => { const l = linhaViagemNoMes(v, a), x = l ? l.valor : 0;
               if (Math.abs(a.liquido) < 0.005) return `<span class="pilula p-pago">zerado</span>`;
@@ -1244,6 +1247,12 @@ function pfViagens(el) {
   $("#vg-gasto", el).onclick = () => formGastoViagem(v, null);
   $("#vg-cartao", el).onclick = () => trazerDoCartao(v);
   $$("[data-vg-gasto]", el).forEach((b) => b.onclick = () => formGastoViagem(v, v.gastos.find((g) => g.id === b.dataset.vgGasto)));
+  $$("[data-vg-unico]", el).forEach((cx) => cx.onchange = async () => {
+    const nome = cx.dataset.vgUnico;
+    const lista = viagens().map((x) => x.id !== v.id ? x : { ...x, acertoUnico: [...(x.acertoUnico || []).filter((n) => !mesmaPessoa(n, nome)), ...(cx.checked ? [nome] : [])] });
+    if (await salvarViagens(lista)) { avisar(cx.checked ? `${nome}: a viagem inteira fica em ${MESES_LONGOS[Number(v.mes.slice(5)) - 1].toLowerCase()}, sem parcelas depois.` : `${nome}: as parcelas do cartão voltam a cair mês a mês.`); desenhar(); }
+    else cx.checked = !cx.checked;
+  });
   $$("[data-vg-pessoa]", el).forEach((b) => b.onclick = () => { pfx.vgAberto = mesmaPessoa(pfx.vgAberto || "", b.dataset.vgPessoa) ? null : b.dataset.vgPessoa; desenhar(); });
   $$("[data-vg-copiar]", el).forEach((b) => b.onclick = () => copiarResumoViagem(v, b.dataset.vgCopiar));
 }

@@ -1926,3 +1926,5 @@ td .pc-follow { display: table; }
 .pf-desce { color: var(--green); }
 .pf-a-mais { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .pf-a-mais small { flex-basis: 100%; color: var(--muted); }
+
+.pf-vg-unico { display: flex; gap: 4px; align-items: center; margin-top: 2px; font-weight: 400; }
